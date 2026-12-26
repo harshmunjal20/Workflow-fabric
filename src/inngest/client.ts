@@ -1,5 +1,7 @@
 import { Inngest } from "inngest";
+import { realtimeMiddleware } from "@inngest/realtime/middleware";
 
 export const inngest = new Inngest({
-   id : "Workflow-fabric"
+   id: "Workflow-fabric",
+   middleware: [realtimeMiddleware()],
 });

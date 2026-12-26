@@ -5,6 +5,7 @@ import { GlobeIcon } from "lucide-react";
 import { memo, useState } from "react";
 import { BaseExecutionNode } from "../base-execution-node";
 import { HttpRequestFormValues, HttpRequestDialog } from "./dialog"
+import { useNodeStatus } from "../workflow-node-status";
 
 type HttpRequestNodeData = {
    variableName?: string;
@@ -20,7 +21,7 @@ export const HttpRequestNode = memo((props : NodeProps<HttpRequestNodeType>) => 
    const nodeData = props.data;
    const description = nodeData?.endpoint ? `${nodeData.method || "GET"} : \n ${nodeData.endpoint}` : "Not Configured";
 
-   const nodeStatus = "initial";
+   const nodeStatus = useNodeStatus(props.id);
    const handleOpenSettings = () => {
       setDialogOpen(true)
    };

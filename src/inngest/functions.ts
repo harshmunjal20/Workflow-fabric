@@ -4,11 +4,12 @@ import prisma from "@/lib/db";
 import { sortWorkflowNodes } from "./utils";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
 import type { WorkflowContext } from "@/features/executions/types";
+import { workflowStatusChannel } from "./channels/workflow-status";
 
 export const executeWorkflow = inngest.createFunction(
   { id: "execute-workflow" },
   { event: "workflows/execute.workflow" },
-  async ({ event, step }) => {
+  async ({ event, step, publish, logger }) => {
     const { workflowId } = event.data;
     if (typeof workflowId !== "string" || !workflowId) {
       throw new NonRetriableError("Workflow ID is missing");
@@ -22,14 +23,31 @@ export const executeWorkflow = inngest.createFunction(
       return sortWorkflowNodes(workflow.nodes, workflow.connections);
     });
 
+    const statusChannel = workflowStatusChannel(workflowId);
+    const publishStatus = (nodeId: string, status: "loading" | "success" | "error") =>
+      step.run(`status-${nodeId}-${status}`, async () => {
+        try {
+          await publish(statusChannel.status({ nodeId, status }));
+        } catch (error) {
+          logger.warn("Could not publish workflow node status", { nodeId, status, error });
+        }
+      });
+
     let context: WorkflowContext = event.data.initialData ?? {};
     for (const node of nodes) {
-      context = await getExecutor(node.type)({
-        data: node.data as Record<string, unknown>,
-        nodeId: node.id,
-        context,
-        step,
-      });
+      await publishStatus(node.id, "loading");
+      try {
+        context = await getExecutor(node.type)({
+          data: node.data as Record<string, unknown>,
+          nodeId: node.id,
+          context,
+          step,
+        });
+      } catch (error) {
+        await publishStatus(node.id, "error");
+        throw error;
+      }
+      await publishStatus(node.id, "success");
     }
 
     return { workflowId, result: context };
