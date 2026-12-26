@@ -29,6 +29,11 @@ import { useEffect } from "react";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from "@/components/ui/select";
 
 const formSchema = z.object({
+   variableName: z.string()
+      .min(1, { message: "Variable name is required" })
+      .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
+         message: "Start with a letter, underscore, or dollar sign. Digits are allowed after the first character.",
+      }),
    endpoint : z.string().url({ message : "Please enter a valid URL"}),  // error message inside
    method : z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
    body : z
@@ -51,6 +56,7 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
    const form = useForm<HttpRequestFormValues>({
       resolver : zodResolver(formSchema),
       defaultValues : {
+         variableName: defaultValues.variableName ?? "",
          endpoint : defaultValues.endpoint || "",
          method : defaultValues.method || "GET",
          body : defaultValues.body || ""
@@ -61,6 +67,7 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
    useEffect(() => {
       if (open) {
          form.reset({
+            variableName: defaultValues.variableName ?? "",
             endpoint : defaultValues.endpoint || "",
             method : defaultValues.method || "GET",
             body : defaultValues.body || ""
@@ -68,6 +75,7 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
       }
    }, [open, defaultValues, form]);
 
+   const variableName = form.watch("variableName") || "myApiCall";
    const watchMethod = form.watch("method"); // get the value of the method field
    const showBodyField = ["POST", "PUT", "PATCH"].includes(watchMethod);
 
@@ -90,6 +98,22 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
                   onSubmit = {form.handleSubmit(handleSubmit)}
                   className = "space-y-8 mt-4"
                >
+                  <FormField
+                     control={form.control}
+                     name="variableName"
+                     render={({ field }) => (
+                        <FormItem>
+                           <FormLabel>Variable Name</FormLabel>
+                           <FormControl>
+                              <Input placeholder="myApiCall" {...field} />
+                           </FormControl>
+                           <FormDescription>
+                              The response is stored at <code>{`${variableName}.httpResponse.data`}</code>.
+                           </FormDescription>
+                           <FormMessage />
+                        </FormItem>
+                     )}
+                  />
                   <FormField 
                      control = {form.control}
                      name = "method"
