@@ -38,6 +38,7 @@
     "dotenv": "^17.4.2",
     "embla-carousel-react": "^8.6.0",
     "groq-sdk": "^1.6.0",
+    "handlebars": "^4.7.9",
     "ingest": "^1.0.0",
     "inngest": "^3.54.2",
     "input-otp": "^1.5.0",

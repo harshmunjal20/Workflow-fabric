@@ -34,12 +34,17 @@ const formSchema = z.object({
       .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
          message: "Start with a letter, underscore, or dollar sign. Digits are allowed after the first character.",
       }),
-   endpoint : z.string().url({ message : "Please enter a valid URL"}),  // error message inside
+   endpoint: z.string().trim().refine((value) => {
+      if (/^\{\{[^{}]+\}\}$/.test(value)) return true;
+      const sample = value.replace(/\{\{[^{}]+\}\}/g, "placeholder");
+      if (!URL.canParse(sample)) return false;
+      const { protocol } = new URL(sample);
+      return protocol === "https:" || protocol === "http:";
+   }, { message: "Enter an HTTP or HTTPS URL or a URL template" }),
    method : z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
    body : z
       .string()
       .optional() // in case of get method, it is optional
-      // .refine() TODO // going to accept a specific template language that we will implement later (JSON5)
 
 });
 
@@ -162,7 +167,7 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
                               />
                            </FormControl>
                            <FormDescription>
-                              Static URL or use {"{{variables}}"} for simple values or {"{{json variable}}"} to stringify objects
+                              Use {"{{variable}}"} to insert a value from a previous node.
                            </FormDescription>
                            {/* FormMessage will give an error for this specific field */}
                            <FormMessage/> 
@@ -187,7 +192,7 @@ export const HttpRequestDialog = ({open, onOpenChange, onSubmit, defaultValues =
                               </FormControl>
                               <FormDescription>
                                  JSON with template variables. 
-                                 Use {"{{variables}}"} for simple values or {"{{json variable}}"} to stringify objects
+                                 Use {'{"item": {{json variable}} }'} to insert a JSON value.
                               </FormDescription>
                               {/* FormMessage will give an error for this specific field */}
                               <FormMessage/> 
