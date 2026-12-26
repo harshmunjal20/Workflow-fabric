@@ -94,6 +94,19 @@ matching AI node's settings. Existing nodes can continue using the server's
 provider API keys. To rotate a saved API key, edit the credential and enter a
 replacement key.
 
+#### Discord and Slack message nodes
+
+Apply the Discord and Slack Prisma migration, then save each destination's HTTPS
+webhook URL on the **Credentials** page. The app uses the same
+`CREDENTIAL_ENCRYPTION_KEY` as saved AI credentials. Select the webhook from the
+matching node, enter a message template, and save the workflow.
+
+Slack incoming webhooks receive the message as `text`. Slack Workflow Builder
+webhooks receive it as `content`, so configure a text variable with that name.
+Discord supports a bot username override and sends up to 2,000 characters.
+If a node uses the variable name `notification`, later nodes can reference the
+sent text with `{{notification.messageContent}}`.
+
 First, run the development server:
 
 ```bash

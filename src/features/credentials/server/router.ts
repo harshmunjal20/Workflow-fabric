@@ -1,18 +1,27 @@
 import { createId } from "@paralleldrive/cuid2";
+import { TRPCError } from "@trpc/server";
 import z from "zod";
 import { PAGINATION } from "@/config/constants";
 import prisma from "@/lib/db";
 import { createTRPCRouter, premiumProcedure, protectedProcedure } from "@/trpc/init";
+import { parseMessageWebhookUrl } from "@/features/executions/lib/message-webhook-url";
 import { credentialFormSchema } from "../schema";
 import { encryptCredential } from "./encryption";
 
 const metadata = { id: true, name: true, type: true, createdAt: true, updatedAt: true } as const;
 const byId = z.object({ id: z.string().min(1) });
 
+function validateCredential(type: z.infer<typeof credentialFormSchema>["type"], value: string) {
+  if ((type === "DISCORD" || type === "SLACK") && !parseMessageWebhookUrl(type, value)) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid HTTPS webhook URL for this provider." });
+  }
+}
+
 export const credentialsRouter = createTRPCRouter({
   create: premiumProcedure
-    .input(credentialFormSchema.extend({ value: credentialFormSchema.shape.value.min(1, "Enter an API key.") }))
+    .input(credentialFormSchema.extend({ value: credentialFormSchema.shape.value.min(1, "Enter a credential value.") }))
     .mutation(({ ctx, input }) => {
+      validateCredential(input.type, input.value);
       const identity = { id: createId(), userId: ctx.auth.user.id, type: input.type };
       return prisma.credential.create({
         data: { ...identity, name: input.name, encryptedValue: encryptCredential(input.value, identity) },
@@ -26,6 +35,7 @@ export const credentialsRouter = createTRPCRouter({
       const data: { name: string; encryptedValue?: string } = { name: input.name };
       if (input.value) {
         const { type } = await prisma.credential.findUniqueOrThrow({ where, select: { type: true } });
+        validateCredential(type, input.value);
         data.encryptedValue = encryptCredential(input.value, { ...where, type });
       }
       return prisma.credential.update({ where, data, select: metadata });

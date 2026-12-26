@@ -8,9 +8,9 @@ import {
   EmptyView, EntityContainer, EntityHeader, EntityItem, EntityList,
   EntityPagination, EntitySearch, ErrorView, LoadingView,
 } from "@/components/entity-components";
-import { aiTextNodes } from "@/features/executions/components/ai-text/config";
 import { useEntitySearch } from "@/hooks/use-entity-search";
 import { useTRPC } from "@/trpc/client";
+import { credentialProviders } from "../providers";
 
 const credentialsParams = {
   page: parseAsInteger.withDefault(1),
@@ -50,7 +50,7 @@ export function Credentials() {
           getKey={({ id }) => id}
           emptyView={<EmptyView message={params.search ? "No matching credentials." : "No credentials yet."} />}
           renderItem={(item) => {
-            const { label, icon: Icon } = aiTextNodes[item.type];
+            const { label, icon: Icon } = credentialProviders[item.type];
             return (
               <EntityItem
                 href={`/credentials/${item.id}`}
