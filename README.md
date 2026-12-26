@@ -81,6 +81,19 @@ keys for the providers you use. In Docker Compose, use `.env.docker`.
 Both prompt fields can use workflow variables. If a node uses the variable name
 `summary`, later nodes can read its output with `{{summary.text}}`.
 
+#### Saved provider credentials
+
+After applying the credentials migration, set `CREDENTIAL_ENCRYPTION_KEY` to
+a 64-character hexadecimal key on the app server. Generate it once with
+`node -p "require('node:crypto').randomBytes(32).toString('hex')"` and keep the
+same key across app instances and restarts so existing credentials remain readable.
+For Docker Compose, set it in `.env.docker`.
+
+Create an API key entry on the **Credentials** page, then select it in the
+matching AI node's settings. Existing nodes can continue using the server's
+provider API keys. To rotate a saved API key, edit the credential and enter a
+replacement key.
+
 First, run the development server:
 
 ```bash

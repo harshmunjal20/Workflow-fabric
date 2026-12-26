@@ -5,6 +5,7 @@ export type WorkflowContext = Record<string, unknown>;
 export type NodeExecutor = (params: {
   data: Record<string, unknown>;
   nodeId: string;
+  userId: string;
   context: WorkflowContext;
   step: GetStepTools<Inngest.Any>;
 }) => Promise<WorkflowContext>;

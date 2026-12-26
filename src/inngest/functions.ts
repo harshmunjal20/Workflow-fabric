@@ -15,12 +15,12 @@ export const executeWorkflow = inngest.createFunction(
       throw new NonRetriableError("Workflow ID is missing");
     }
 
-    const nodes = await step.run("prepare-workflow", async () => {
+    const { nodes, userId } = await step.run("prepare-workflow-with-owner", async () => {
       const workflow = await prisma.workflow.findUniqueOrThrow({
         where: { id: workflowId },
         include: { nodes: true, connections: true },
       });
-      return sortWorkflowNodes(workflow.nodes, workflow.connections);
+      return { nodes: sortWorkflowNodes(workflow.nodes, workflow.connections), userId: workflow.userId };
     });
 
     const statusChannel = workflowStatusChannel(workflowId);
@@ -40,6 +40,7 @@ export const executeWorkflow = inngest.createFunction(
         context = await getExecutor(node.type)({
           data: node.data as Record<string, unknown>,
           nodeId: node.id,
+          userId,
           context,
           step,
         });

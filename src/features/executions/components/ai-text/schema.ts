@@ -6,5 +6,6 @@ export const aiTextNodeSchema = z.object({
     "Enter a valid variable name, such as summary.",
   ),
   systemPrompt: z.string().optional(),
+  credentialId: z.string().optional(),
   userPrompt: z.string().trim().min(1, "Enter a prompt."),
 });

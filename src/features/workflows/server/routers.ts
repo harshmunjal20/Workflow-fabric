@@ -5,6 +5,7 @@ import z from "zod"; // zod is a library for validating data
 import { PAGINATION } from "@/config/constants";
 import { NodeType } from "@/generated/prisma/enums";
 import { sendWorkflowExecution } from "@/inngest/send-workflow-execution";
+import { TRPCError } from "@trpc/server";
 import type {Node} from "@xyflow/react";
 import type {Edge} from "@xyflow/react";
 
@@ -97,6 +98,21 @@ export const workflowsRouter = createTRPCRouter({
 
          // Trasaction to ensure consistency
          return await prisma.$transaction(async (tx) => {
+            const credentialIds = nodes.flatMap(({ data }) =>
+               typeof data?.credentialId === "string" && data.credentialId ? [data.credentialId] : []
+            );
+            const credentials = credentialIds.length ? await tx.credential.findMany({
+               where: { id: { in: credentialIds }, userId: ctx.auth.user.id },
+               select: { id: true, type: true },
+            }) : [];
+            const credentialTypes = new Map(credentials.map(({ id, type }) => [id, type]));
+            for (const node of nodes) {
+               const credentialId = node.data?.credentialId;
+               if (credentialId && (typeof credentialId !== "string" || credentialTypes.get(credentialId) !== node.type)) {
+                  throw new TRPCError({ code: "BAD_REQUEST", message: "Select an available credential for this node's provider." });
+               }
+            }
+
             // delete existing nodes and connections (cascade deletes connections)
             await tx.node.deleteMany({ // deleting nodes from db which has this workflowId, this will delete connections also on delete cascade
                where : {workflowId : id}
@@ -110,6 +126,7 @@ export const workflowsRouter = createTRPCRouter({
                   name : node.type || "Unknown",
                   type : node.type as NodeType,
                   position : node.position,
+                  credentialId: node.data?.credentialId || null,
                   data : node.data || {} // {} is an empty array
                }))
             })
