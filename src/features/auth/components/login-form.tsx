@@ -4,11 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import Image from 'next/image';
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { z } from 'zod';
 import { authClient } from '@/lib/auth-client';
+import type { SocialProviderName } from "@/lib/social-providers";
+import { SocialSignIn } from "./social-sign-in";
 
 import { 
    Card, 
@@ -50,7 +51,10 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>; // means loginSchema is a type of loginForm
 
-export function LoginForm() {
+export function LoginForm({ providers, socialFailed }: {
+   providers: readonly SocialProviderName[];
+   socialFailed: boolean;
+}) {
    const router = useRouter();
    const defaultValues: LoginFormDefaultValues = {
       email : "",
@@ -66,14 +70,14 @@ export function LoginForm() {
          email : values.email,
          password : values.password,
          callbackURL : "/"
-      }), {
+      }, {
          onSuccess : () => {
             router.push('/')
          },
          onError : (context: SignInErrorContext) => {
             toast.error(context.error.message);
          }
-      }
+      });
    }
 
    const isPending = form.formState.isSubmitting;
@@ -95,26 +99,8 @@ export function LoginForm() {
                <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)}>
                      <div className='grid gap-6'>
-                        <div className='flex flex-col gap-4'>
-                           <Button variant = 'outline' 
-                           className= "w-full"
-                           type = 'button' 
-                           disabled = {isPending}
-                           > {/* type is button not submit so it does not accidently trigger the submit action*/}
-                              <Image src="/logos/github.svg" alt = "github" width = {20} height = {20}/>
-                              {/* If the path starts with "/", it is root relative -> nesting is irrelevant like above, If it starts with "./" or "../", it is file relative -> nesting is relevant */}
-                              Continue With Github
-                           </Button>
-
-                           <Button variant = 'outline' 
-                           className= "w-full"
-                           type = 'button' 
-                           disabled = {isPending}
-                           > {/* type is button not submit so it does not accidently trigger the submit action*/}
-                              <Image src = "/logos/google.svg" alt = "Google" width = {20} height = {20}/>
-                              Continue With Google
-                           </Button>
-                        </div>
+                        <SocialSignIn providers={providers} disabled={isPending} failed={socialFailed}
+                           errorCallbackURL="/login" />
                         <div className='grid gap-6 '>
                            <FormField
                               control = {form.control}

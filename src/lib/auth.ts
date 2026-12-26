@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma  from "./db";
 import { polarClient } from "./polar";
+import { getSocialProviders } from "./social-providers";
 
 export const auth = betterAuth({
    database : prismaAdapter(prisma, {
@@ -12,6 +13,7 @@ export const auth = betterAuth({
       enabled : true,
       autoSignIn : true // automatically signs in when someone registers
    },
+   socialProviders: getSocialProviders(),
    plugins : process.env.POLAR_ACCESS_TOKEN ? [
       polar({
          client : polarClient,

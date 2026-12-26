@@ -44,6 +44,23 @@ are bound to localhost for use on this machine.
 
 ### Development server
 
+#### GitHub and Google sign-in
+
+Set the server's `BETTER_AUTH_URL` to the origin users open in their browsers.
+Use `http://localhost:3000` for the standard dev server or
+`http://localhost:3100` for the default Docker Compose setup.
+
+- GitHub: Create a GitHub OAuth app, set its authorization callback to
+  `<BETTER_AUTH_URL>/api/auth/callback/github`, then set `GITHUB_CLIENT_ID`
+  and `GITHUB_CLIENT_SECRET`.
+- Google: Create a Google OAuth Web application client, add
+  `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI,
+  then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+For Docker Compose, put these values in `.env.docker`. For the dev server,
+put them in `.env`. Restart the app after configuring a provider. Its button
+appears on both login and signup once its client ID and secret are set.
+
 #### Google Form trigger
 
 Set `GOOGLE_FORM_WEBHOOK_SECRET` to a random value on the app server. For a
