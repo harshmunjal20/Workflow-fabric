@@ -3,11 +3,12 @@ import { memo , useState} from "react";
 import { MousePointerIcon } from "lucide-react";
 import { BaseTriggerNode } from "../base-trigger-node";
 import { ManualTriggerDialog } from "./dialog";
+import { useNodeStatus } from "@/features/executions/components/workflow-node-status";
 
 // This will be not be having settings, It will have a simple onClick event, 
 export const ManualTriggerNode = memo((props : NodeProps) => {
    const [dialogOpen, setDialogOpen] = useState(false);
-   const nodeStatus = "initial";
+   const nodeStatus = useNodeStatus(props.id);
    const handleOpenSettings = () => {
       setDialogOpen(true);
    }

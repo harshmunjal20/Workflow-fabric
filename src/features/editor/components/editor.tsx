@@ -11,6 +11,7 @@ import { useSetAtom } from "jotai";
 import {editorAtom } from "@/features/editor/store/atoms";
 import { NodeType } from '@/generated/prisma/enums';
 import { ExecuteWorkflowButton } from "./execute-workflow-button";
+import { WorkflowNodeStatusProvider } from "@/features/executions/components/workflow-node-status";
 
 // Stable reference simply means reusing the same object instead of creating new one each render
 export const EditorLoading = () => {
@@ -52,6 +53,7 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
 
    return (       
       <div className = "size-full">
+         <WorkflowNodeStatusProvider key={workflowId} workflowId={workflowId}>
          <ReactFlow
             nodes = {nodes}
             edges = {edges}
@@ -83,6 +85,7 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
                </Panel>
             )}
          </ReactFlow>
+         </WorkflowNodeStatusProvider>
       </div>
    )
 }
