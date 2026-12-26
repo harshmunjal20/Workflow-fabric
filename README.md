@@ -71,6 +71,16 @@ STRIPE_WEBHOOK_SECRETS='{"your-workflow-id":"whsec_your_endpoint_secret"}'
 Use a distinct endpoint and signing secret for each workflow. For local testing,
 you can use the existing ngrok setup to give Stripe a public HTTPS URL.
 
+#### AI execution nodes
+
+Apply the Prisma migration before saving workflows that use AI nodes. Set
+`GOOGLE_GENERATIVE_AI_API_KEY` for Gemini, `OPENAI_API_KEY` for OpenAI, or
+`ANTHROPIC_API_KEY` for Anthropic in the app server environment. Set only the
+keys for the providers you use. In Docker Compose, use `.env.docker`.
+
+Both prompt fields can use workflow variables. If a node uses the variable name
+`summary`, later nodes can read its output with `{{summary.text}}`.
+
 First, run the development server:
 
 ```bash

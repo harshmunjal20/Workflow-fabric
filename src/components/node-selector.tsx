@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sheet"; // like a sidebar not a drawer
 
 import { NodeType } from "@/generated/prisma/enums";
+import { aiTextNodes } from "@/features/executions/components/ai-text/config";
 import { Separator} from "./ui/separator";
 import { StringWithAggregatesFilter } from "@/generated/prisma/commonInputTypes";
 
@@ -59,7 +60,11 @@ const executionNodes : NodeTypeOption[] = [
       label : "HTTP request",
       description : "Makes an HTTP Request",
       icon : GlobeIcon
-   }
+   },
+   ...([NodeType.GEMINI, NodeType.OPENAI, NodeType.ANTHROPIC] as const).map((type) => ({
+      type,
+      ...aiTextNodes[type],
+   })),
 ]
 
 interface NodeSelectorProps {
