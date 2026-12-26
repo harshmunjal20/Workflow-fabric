@@ -1,11 +1,6 @@
-import Handlebars from "handlebars";
 import { NonRetriableError } from "inngest";
 import type { NodeExecutor } from "@/features/executions/types";
-
-const templates = Handlebars.create();
-templates.registerHelper("json", (value: unknown) =>
-  JSON.stringify(value ?? null, null, 2),
-);
+import { renderWorkflowTemplate } from "../../lib/workflow-templates";
 
 export const httpRequestExecutor: NodeExecutor = async ({ data, nodeId, context, step }) => {
   return step.run(`http-request-${nodeId}`, async () => {
@@ -25,14 +20,14 @@ export const httpRequestExecutor: NodeExecutor = async ({ data, nodeId, context,
     let resolvedEndpoint: string;
     let requestBody: string | undefined;
     try {
-      resolvedEndpoint = templates.compile(endpoint, { noEscape: true })(context);
+      resolvedEndpoint = renderWorkflowTemplate(endpoint, context);
       const url = new URL(resolvedEndpoint);
       if (url.protocol !== "http:" && url.protocol !== "https:") {
         throw new Error("Endpoint must use HTTP or HTTPS");
       }
       if (["POST", "PUT", "PATCH"].includes(method)) {
         const bodyTemplate = typeof body === "string" && body.trim() ? body : "{}";
-        requestBody = templates.compile(bodyTemplate, { noEscape: true })(context);
+        requestBody = renderWorkflowTemplate(bodyTemplate, context);
         JSON.parse(requestBody);
       }
     } catch (error) {

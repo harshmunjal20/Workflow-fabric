@@ -13,8 +13,10 @@
     "ngrok:dev": "node scripts/ngrok-dev.mjs"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
     "@ai-sdk/google": "^4.0.80",
     "@ai-sdk/groq": "^4.0.50",
+    "@ai-sdk/openai": "^4.0.144",
     "@base-ui/react": "^1.8.0",
     "@hookform/resolvers": "^5.9.1",
     "@inngest/realtime": "^0.4.4",
@@ -30,7 +32,7 @@
     "@trpc/server": "^11.6.0",
     "@trpc/tanstack-react-query": "^11.6.0",
     "@xyflow/react": "^12.12.0",
-    "ai": "^7.0.114",
+    "ai": "^7.1.20",
     "better-auth": "^1.7.6",
     "class-variance-authority": "^0.7.1",
     "client-only": "^0.0.1",
