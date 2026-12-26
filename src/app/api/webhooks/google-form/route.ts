@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       { workflowId, initialData: { googleForm: { ...result.data, raw: body } } },
       JSON.stringify(["google-form", workflowId, formId, responseId]),
     );
-    return NextResponse.json({ success: true }, { status: 202 });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Could not queue Google Form submission", error);
     return NextResponse.json({ error: "Could not queue workflow" }, { status: 500 });
