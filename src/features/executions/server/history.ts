@@ -1,0 +1,37 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { ExecutionStatus } from "@/generated/prisma/enums";
+import prisma from "@/lib/db";
+import type { WorkflowContext } from "../types";
+
+export function startExecution(workflowId: string, inngestEventId: string) {
+  return prisma.execution.upsert({
+    where: { inngestEventId, workflowId },
+    create: { workflowId, inngestEventId },
+    update: {},
+    select: { status: true },
+  });
+}
+
+export async function completeExecution(workflowId: string, inngestEventId: string, output: WorkflowContext) {
+  await prisma.execution.updateMany({
+    where: { workflowId, inngestEventId, status: ExecutionStatus.RUNNING },
+    data: { status: ExecutionStatus.SUCCESS, completedAt: new Date(), output: output as Prisma.InputJsonObject },
+  });
+}
+
+export async function failExecution(
+  workflowId: string,
+  inngestEventId: string,
+  { message, stack, name }: { message?: string; stack?: string; name?: string },
+) {
+  const error = name === "NonRetriableError" && message
+    ? message.replace(/https?:\/\/[^\s]+/gi, "[URL hidden]").slice(0, 500)
+    : "The workflow failed. Check the execution trace in Inngest for more detail.";
+  const errorStack = stack?.split("\n").filter((line) => /^\s+at\s/.test(line))
+    .slice(0, 12).join("\n").replace(/https?:\/\/[^\s]+/gi, "[URL hidden]").slice(0, 4000);
+
+  await prisma.execution.updateMany({
+    where: { workflowId, inngestEventId, status: ExecutionStatus.RUNNING },
+    data: { status: ExecutionStatus.FAILED, completedAt: new Date(), error, errorStack },
+  });
+}

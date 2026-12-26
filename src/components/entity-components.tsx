@@ -35,7 +35,7 @@ type EntityHeaderProps = {
   // shared props
   title: string;
   description?: string; // optional
-  newButtonLabel: string;
+  newButtonLabel?: string;
   disabled?: boolean;
   isCreating?: boolean;
 } & ( // rules about how "New" button works
