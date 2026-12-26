@@ -4,11 +4,26 @@ import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/
 import z from "zod"; // zod is a library for validating data
 import { PAGINATION } from "@/config/constants";
 import { NodeType } from "@/generated/prisma/enums";
+import { inngest } from "@/inngest/client";
 import type {Node} from "@xyflow/react";
 import type {Edge} from "@xyflow/react";
 
 // ctx provides things like database connection and logged in users
 export const workflowsRouter = createTRPCRouter({
+   execute: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .mutation(async ({ input, ctx }) => {
+         const workflow = await prisma.workflow.findUniqueOrThrow({
+            where: { id: input.id, userId: ctx.auth.user.id },
+         });
+
+         await inngest.send({
+            name: "workflows/execute.workflow",
+            data: { workflowId: workflow.id },
+         });
+
+         return workflow;
+      }),
    create : premiumProcedure.mutation(({ ctx }) => {
       return prisma.workflow.create({
          data : {

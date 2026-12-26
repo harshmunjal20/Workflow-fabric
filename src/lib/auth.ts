@@ -12,7 +12,7 @@ export const auth = betterAuth({
       enabled : true,
       autoSignIn : true // automatically signs in when someone registers
    },
-   plugins : [
+   plugins : process.env.POLAR_ACCESS_TOKEN ? [
       polar({
          client : polarClient,
          createCustomerOnSignUp: true,
@@ -30,7 +30,7 @@ export const auth = betterAuth({
             portal(),
          ]
       })
-   ]
+   ] : []
 });
 
 // now we introduced create customer on sign up field, 

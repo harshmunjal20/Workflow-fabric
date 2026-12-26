@@ -1,11 +1,40 @@
-// src/inngest/functions.ts
+import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import prisma from "@/lib/db";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { sarvam } from "sarvam-ai-sdk";
-import { groq } from "@ai-sdk/groq";
-const google = createGoogleGenerativeAI();
+import { sortWorkflowNodes } from "./utils";
+import { getExecutor } from "@/features/executions/lib/executor-registry";
+import type { WorkflowContext } from "@/features/executions/types";
+
+export const executeWorkflow = inngest.createFunction(
+  { id: "execute-workflow" },
+  { event: "workflows/execute.workflow" },
+  async ({ event, step }) => {
+    const { workflowId } = event.data;
+    if (typeof workflowId !== "string" || !workflowId) {
+      throw new NonRetriableError("Workflow ID is missing");
+    }
+
+    const nodes = await step.run("prepare-workflow", async () => {
+      const workflow = await prisma.workflow.findUniqueOrThrow({
+        where: { id: workflowId },
+        include: { nodes: true, connections: true },
+      });
+      return sortWorkflowNodes(workflow.nodes, workflow.connections);
+    });
+
+    let context: WorkflowContext = event.data.initialData ?? {};
+    for (const node of nodes) {
+      context = await getExecutor(node.type)({
+        data: node.data as Record<string, unknown>,
+        nodeId: node.id,
+        context,
+        step,
+      });
+    }
+
+    return { workflowId, result: context };
+  },
+);
 
 // export const execute = inngest.createFunction(
 //   { id: "execute-ai"},

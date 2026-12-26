@@ -4,13 +4,12 @@ import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
 import { GlobeIcon } from "lucide-react";
 import { memo, useState } from "react";
 import { BaseExecutionNode } from "../base-execution-node";
-import { HttpRequestDialog } from "./dialog"
+import { HttpRequestFormValues, HttpRequestDialog } from "./dialog"
 
 type HttpRequestNodeData = {
    endpoint? : string;
    method? : "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
    body? : string;
-   [key : string] : unknown; // Any additional properties
 }
 
 type HttpRequestNodeType = Node<HttpRequestNodeData>
@@ -26,11 +25,7 @@ export const HttpRequestNode = memo((props : NodeProps<HttpRequestNodeType>) => 
    };
    const { setNodes } = useReactFlow();
    
-   const handleSubmit = (values : {
-      endpoint : string,
-      method : string,
-      body? : string
-   }) => {
+   const handleSubmit = (values : HttpRequestFormValues) => {
       setNodes((nodes) => {
          return nodes.map((node) => {
             if (node.id === props.id) {
@@ -38,9 +33,7 @@ export const HttpRequestNode = memo((props : NodeProps<HttpRequestNodeType>) => 
                   ...node,
                   data : {
                      ...node.data,
-                     method : values.method,
-                     endpoint : values.endpoint,
-                     body : values.body
+                     ...values
                   }
                }
             }
@@ -56,9 +49,7 @@ export const HttpRequestNode = memo((props : NodeProps<HttpRequestNodeType>) => 
             open = {dialogOpen} 
             onOpenChange = {setDialogOpen} 
             onSubmit = {handleSubmit}
-            defaultEndpoint = {nodeData.endpoint}
-            defaultMethod = {nodeData.method}
-            defaultBody = {nodeData.body}
+            defaultValues = {nodeData}
          />
          <BaseExecutionNode
             {...props}

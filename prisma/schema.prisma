@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -11,46 +6,42 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-// how can i put url in version 7 prisma is 
 
 model User {
-  id            String    @id
+  id            String     @id
   name          String
-  email         String
-  emailVerified Boolean   @default(false)
+  email         String     @unique
+  emailVerified Boolean    @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   workflows     Workflow[]
+  accounts      Account[]
+  sessions      Session[]
 
-  @@unique([email])
   @@map("user")
 }
 
 model Session {
   id        String   @id
   expiresAt DateTime
-  token     String
+  token     String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ipAddress String?
-  userAgent String? // user agent means the browser that the user is using
+  userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([token])
   @@index([userId])
   @@map("session")
 }
 
 model Account {
-  id                    String    @id 
+  id                    String    @id
   accountId             String
   providerId            String
   userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade) 
   accessToken           String?
   refreshToken          String?
   idToken               String?
@@ -60,6 +51,7 @@ model Account {
   password              String?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("account")
@@ -67,26 +59,55 @@ model Account {
 
 model Verification {
   id         String   @id
-  identifier String // identifier is email
-  value      String // value is token
+  identifier String
+  value      String
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
-  @@map("verification") // mapping is used because we are using prisma client hence we need to map it to the database
+  @@map("verification")
 }
 
 model Workflow {
-  id String @id @default(cuid()) // cuid : Collison - resilient Unique Identifier, Prisma generates the id automatically if you don't provide one, unlike sequential id , cuid are designed to avoid duplicated ID's even when records are created across multiple servers
-  name String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  userId String
-  nodes Node[] // It doesn’t create a column containing a list inside the SQL Workflow table.
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  userId      String
   connections Connection[]
-  user User @relation(fields : [userId], references : [id], onDelete : Cascade) // when user gets deleted , all of their workflows also gets deleted
+  nodes       Node[]
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Node {
+  id                String       @id @default(cuid())
+  workflowId        String
+  name              String
+  type              NodeType
+  position          Json
+  data              Json         @default("{}")
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  outputConnections Connection[] @relation("FromNode")
+  inputConnections  Connection[] @relation("ToNode")
+  workflow          Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model Connection {
+  id         String   @id @default(cuid())
+  workflowId String
+  fromNodeId String
+  toNodeId   String
+  fromOutput String   @default("main")
+  toInput    String   @default("main")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  fromNode   Node     @relation("FromNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  toNode     Node     @relation("ToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([fromNodeId, toNodeId, fromOutput, toInput])
 }
 
 enum NodeType {
@@ -94,38 +115,3 @@ enum NodeType {
   MANUAL_TRIGGER
   HTTP_REQUEST
 }
-
-model Node {
-  id String @id @default(cuid())
-  workflowId String // relation with workflow, each node will be inside a workflow
-  workflow Workflow @relation(fields : [workflowId], references : [id], onDelete : Cascade)
-  name String
-  type NodeType
-  position Json
-  data Json @default("{}") // by default data will be a stringified empty object
-  
-  outputConnections Connection[] @relation("FromNode")
-  inputConnections Connection[] @relation("ToNode")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Connection {
-  id String @id @default(cuid())
-  workflowId String
-  workflow Workflow @relation(fields : [workflowId], references : [id], onDelete : Cascade)
-
-  fromNodeId String
-  fromNode Node @relation("FromNode", fields: [fromNodeId], references : [id] , onDelete : Cascade) // here FromNode is the relation name
-
-  toNodeId String
-  toNode Node @relation("ToNode", fields : [toNodeId], references : [id], onDelete : Cascade)
-
-  fromOutput String @default("main")
-  toInput String @default("main")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([fromNodeId, toNodeId, fromOutput, toInput])
-} // represents the edges 

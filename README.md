@@ -2,6 +2,48 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Docker Compose and Grafana
+
+Run these commands from the directory containing `compose.yaml`. The stack uses a
+production Next.js build, a local PostgreSQL database, and the Inngest Dev Server.
+It provisions Prometheus and the Workflow Fabric dashboard automatically.
+
+1. Copy `.env.docker.example` to `.env.docker` and set three distinct random
+   values for `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, and
+   `GRAFANA_ADMIN_PASSWORD`. Run the following command once per value. Hex
+   characters are safe to use in the PostgreSQL connection URL.
+
+   ```sh
+   node -p "require('node:crypto').randomBytes(32).toString('hex')"
+   ```
+
+2. Build and start the stack. The initial build downloads dependencies and
+   fonts. Later starts can omit `--build` when the source has not changed.
+
+   ```sh
+   docker compose --env-file .env.docker up -d --build --wait
+   docker compose --env-file .env.docker ps
+   ```
+
+3. Open [Workflow Fabric](http://localhost:3100) or the
+   [Inngest Dev Server](http://localhost:8290). Open the
+   [Workflow Fabric Grafana dashboard](http://localhost:3101/d/workflow-fabric/workflow-fabric)
+   and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD`. Allow at least
+   one 15-second scrape interval for data to appear.
+
+The dashboard shows Prometheus scrape status, PostgreSQL probe status and
+duration, and Node.js uptime, CPU, and memory. The Inngest route currently
+registers zero functions, so the dashboard measures application and database
+health. Set `POLAR_ACCESS_TOKEN` and `POLAR_SUCCESS_URL` in `.env.docker` if
+you use the Polar sandbox.
+
+Compose applies the checked-in Prisma migrations before starting Next.js.
+PostgreSQL, Prometheus, and Grafana data persist in named volumes. Stop the
+stack with `docker compose --env-file .env.docker down`. The published ports
+are bound to localhost for use on this machine.
+
+### Development server
+
 First, run the development server:
 
 ```bash
