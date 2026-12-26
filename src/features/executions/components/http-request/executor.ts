@@ -1,5 +1,11 @@
+import Handlebars from "handlebars";
 import { NonRetriableError } from "inngest";
 import type { NodeExecutor } from "@/features/executions/types";
+
+const templates = Handlebars.create();
+templates.registerHelper("json", (value: unknown) =>
+  JSON.stringify(value ?? null, null, 2),
+);
 
 export const httpRequestExecutor: NodeExecutor = async ({ data, nodeId, context, step }) => {
   const { endpoint, method = "GET", body, variableName } = data;
@@ -16,10 +22,27 @@ export const httpRequestExecutor: NodeExecutor = async ({ data, nodeId, context,
   }
 
   return step.run(`http-request-${nodeId}`, async () => {
-    const requestBody = ["POST", "PUT", "PATCH"].includes(method) && typeof body === "string"
-      ? body
-      : undefined;
-    const response = await fetch(endpoint, {
+    let resolvedEndpoint: string;
+    let requestBody: string | undefined;
+    try {
+      resolvedEndpoint = templates.compile(endpoint, { noEscape: true })(context);
+      const url = new URL(resolvedEndpoint);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error("Endpoint must use HTTP or HTTPS");
+      }
+      if (["POST", "PUT", "PATCH"].includes(method)) {
+        const bodyTemplate = typeof body === "string" && body.trim() ? body : "{}";
+        requestBody = templates.compile(bodyTemplate, { noEscape: true })(context);
+        JSON.parse(requestBody);
+      }
+    } catch (error) {
+      throw new NonRetriableError(
+        "HTTP Request node: Check the endpoint template and make sure the rendered body is valid JSON",
+        { cause: error },
+      );
+    }
+
+    const response = await fetch(resolvedEndpoint, {
       method,
       body: requestBody,
       headers: requestBody === undefined ? undefined : { "Content-Type": "application/json" },
