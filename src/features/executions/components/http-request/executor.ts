@@ -8,20 +8,20 @@ templates.registerHelper("json", (value: unknown) =>
 );
 
 export const httpRequestExecutor: NodeExecutor = async ({ data, nodeId, context, step }) => {
-  const { endpoint, method = "GET", body, variableName } = data;
-  if (typeof endpoint !== "string" || !endpoint) {
-    throw new NonRetriableError("HTTP Request node: No endpoint configured");
-  }
-  if (typeof method !== "string" || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    throw new NonRetriableError("HTTP Request node: Unsupported method");
-  }
-  if (variableName !== undefined && (
-    typeof variableName !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(variableName)
-  )) {
-    throw new NonRetriableError("HTTP Request node: Invalid variable name");
-  }
-
   return step.run(`http-request-${nodeId}`, async () => {
+    const { endpoint, method = "GET", body, variableName } = data;
+    if (typeof endpoint !== "string" || !endpoint) {
+      throw new NonRetriableError("HTTP Request node: No endpoint configured");
+    }
+    if (typeof method !== "string" || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      throw new NonRetriableError("HTTP Request node: Unsupported method");
+    }
+    if (variableName !== undefined && (
+      typeof variableName !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(variableName)
+    )) {
+      throw new NonRetriableError("HTTP Request node: Invalid variable name");
+    }
+
     let resolvedEndpoint: string;
     let requestBody: string | undefined;
     try {

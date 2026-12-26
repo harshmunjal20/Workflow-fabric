@@ -57,6 +57,20 @@ Apply the pending Prisma migration with
 client with `npx prisma generate --config prisma7.config.ts`. Then save a
 workflow with a Google Form trigger and copy the Apps Script from its settings.
 
+#### Stripe Event trigger
+
+Apply the pending Prisma migration and regenerate the client using the commands
+above. Save a workflow with a Stripe Event trigger and copy its webhook URL from
+the node settings. Add that public HTTPS URL as a webhook endpoint in Stripe and
+select the events to receive. Set the endpoint's signing secret on the app server:
+
+```dotenv
+STRIPE_WEBHOOK_SECRETS='{"your-workflow-id":"whsec_your_endpoint_secret"}'
+```
+
+Use a distinct endpoint and signing secret for each workflow. For local testing,
+you can use the existing ngrok setup to give Stripe a public HTTPS URL.
+
 First, run the development server:
 
 ```bash

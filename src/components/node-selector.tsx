@@ -7,6 +7,7 @@ import {
    GlobeIcon,
    ListChecksIcon,
    MousePointerIcon,
+   CreditCardIcon,
 } from "lucide-react";
 
 import { useCallback } from "react";
@@ -43,6 +44,12 @@ const triggerNodes: NodeTypeOption[] = [
       label: "Google Form",
       description: "Runs the workflow when a Google Form is submitted.",
       icon: ListChecksIcon,
+   },
+   {
+      type: NodeType.STRIPE_TRIGGER,
+      label: "Stripe Event",
+      description: "Runs the workflow when a Stripe event arrives.",
+      icon: CreditCardIcon,
    },
 ]
 
