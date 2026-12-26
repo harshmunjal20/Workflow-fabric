@@ -1,10 +1,9 @@
 import { requireAuth } from "@/lib/auth-utils";
+import { Executions } from "@/features/executions/components/executions";
 
 const Page = async () => {
    await requireAuth();
-   return (
-      <p>Executions </p>
-   );
+   return <Executions />;
 };
 
 export default Page;

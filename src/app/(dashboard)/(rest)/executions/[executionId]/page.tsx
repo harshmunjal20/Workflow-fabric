@@ -1,4 +1,5 @@
 import  { requireAuth }  from "@/lib/auth-utils"; 
+import { ExecutionView } from "@/features/executions/components/execution";
 
 interface PageProps {
    params : Promise<{
@@ -13,11 +14,7 @@ const page = async ({ params } : PageProps) => {
    
    const { executionId } = await params;
 
-   return (
-      <p>
-         Execution Id : {executionId}
-      </p>
-   )
+   return <ExecutionView executionId={executionId} />;
 }
 
 export default page;

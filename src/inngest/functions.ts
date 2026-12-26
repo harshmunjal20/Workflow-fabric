@@ -5,15 +5,30 @@ import { sortWorkflowNodes } from "./utils";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
 import type { WorkflowContext } from "@/features/executions/types";
 import { workflowStatusChannel } from "./channels/workflow-status";
+import { ExecutionStatus } from "@/generated/prisma/enums";
+import { completeExecution, failExecution, startExecution } from "@/features/executions/server/history";
 
 export const executeWorkflow = inngest.createFunction(
-  { id: "execute-workflow" },
+  {
+    id: "execute-workflow",
+    onFailure: async ({ event, step }) => {
+      const { event: original, error } = event.data;
+      const workflowId = original.data.workflowId;
+      if (!original.id || typeof workflowId !== "string" || !workflowId) return;
+      const eventId = original.id;
+      await step.run("execution-failed", () => failExecution(workflowId, eventId, error));
+    },
+  },
   { event: "workflows/execute.workflow" },
   async ({ event, step, publish, logger }) => {
     const { workflowId } = event.data;
-    if (typeof workflowId !== "string" || !workflowId) {
-      throw new NonRetriableError("Workflow ID is missing");
+    const eventId = event.id;
+    if (typeof workflowId !== "string" || !workflowId || !eventId) {
+      throw new NonRetriableError("Workflow ID or event ID is missing");
     }
+
+    const execution = await step.run("execution-started", () => startExecution(workflowId, eventId));
+    if (execution.status !== ExecutionStatus.RUNNING) return { workflowId };
 
     const { nodes, userId } = await step.run("prepare-workflow-with-owner", async () => {
       const workflow = await prisma.workflow.findUniqueOrThrow({
@@ -51,6 +66,7 @@ export const executeWorkflow = inngest.createFunction(
       await publishStatus(node.id, "success");
     }
 
+    await step.run("execution-succeeded", () => completeExecution(workflowId, eventId, context));
     return { workflowId, result: context };
   },
 );
