@@ -27,6 +27,7 @@ export const AiTextNode = memo(function AiTextNode(
     <>
       {open && (
         <AiTextDialog
+          type={props.type}
           label={config.label}
           model={config.model}
           defaults={props.data}

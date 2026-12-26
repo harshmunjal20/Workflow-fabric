@@ -1,11 +1,10 @@
 import { requireAuth } from "@/lib/auth-utils";
+import { Credentials } from "@/features/credentials/components/credentials";
 
 const Page = async () => {
    await requireAuth();
    
-   return (
-      <p>Credentials</p>
-   );
+   return <Credentials />;
 };
 
 export default Page;

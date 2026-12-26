@@ -1,4 +1,5 @@
 import { requireAuth } from "@/lib/auth-utils";
+import { CredentialView } from "@/features/credentials/components/credential-form";
 
 interface PageProps {
    params : Promise<{
@@ -11,11 +12,7 @@ const page = async ({params} : PageProps) => {
    await requireAuth();
    const { credentialId } = await params;
 
-   return (
-      <p>
-         Credential id : {credentialId}
-      </p>
-   )
+   return <CredentialView id={credentialId} />;
 }
 
 export default page;
