@@ -5,6 +5,7 @@ import { useReactFlow } from "@xyflow/react";
 import type { Node } from "@xyflow/react";
 import {
    GlobeIcon,
+   ListChecksIcon,
    MousePointerIcon,
 } from "lucide-react";
 
@@ -36,7 +37,13 @@ const triggerNodes: NodeTypeOption[] = [
       label : "Trigger manually",
       description : "Runs the flow on clicking a button. Good for getting started quickly.",
       icon : MousePointerIcon
-   }
+   },
+   {
+      type: NodeType.GOOGLE_FORM_TRIGGER,
+      label: "Google Form",
+      description: "Runs the workflow when a Google Form is submitted.",
+      icon: ListChecksIcon,
+   },
 ]
 
 const executionNodes : NodeTypeOption[] = [
@@ -58,14 +65,13 @@ export function NodeSelector({open, onOpenChange, children} : NodeSelectorProps)
    const { setNodes, getNodes, screenToFlowPosition } = useReactFlow();
 
    const handleNodeSelect = useCallback((selection : NodeTypeOption) => {
-      if (selection.type === NodeType.MANUAL_TRIGGER) {
+      if (triggerNodes.some(({ type }) => type === selection.type)) {
          const nodes = getNodes();
-         // check if trying to add a manual trigger when one already exists // source should be one it means i think
-         const hasManualTrigger = nodes.some(
-            (node) => node.type === NodeType.MANUAL_TRIGGER
+         const hasTrigger = nodes.some(
+            (node) => triggerNodes.some(({ type }) => type === node.type)
          );
 
-         if (hasManualTrigger) {
+         if (hasTrigger) {
             toast.error("Only one trigger is allowed per workflow.");
             return;
          }
@@ -94,12 +100,10 @@ export function NodeSelector({open, onOpenChange, children} : NodeSelectorProps)
 
          onOpenChange(false); // close the node selector
          
-         if (hasInitialTrigger) {
-            return [newNode]; // we don't have to append this to list of nodes
-         } // replacing the initial trigger which is created by default with this new node 
-         else {
-            return [...nodes, newNode]
+         if (hasInitialTrigger && triggerNodes.some(({ type }) => type === selection.type)) {
+            return [...nodes.filter((node) => node.type !== NodeType.INITIAL), newNode];
          }
+         return [...nodes, newNode];
       });
 
    }, [setNodes, getNodes, onOpenChange, screenToFlowPosition]);
