@@ -9,7 +9,8 @@
     "lint": "biome check",
     "format": "biome format --write",
     "inngest:dev": "inngest-cli dev",
-    "dev:all": "mprocs"
+    "dev:all": "mprocs",
+    "ngrok:dev": "node scripts/ngrok-dev.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.80",

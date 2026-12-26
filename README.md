@@ -44,6 +44,19 @@ are bound to localhost for use on this machine.
 
 ### Development server
 
+#### Google Form trigger
+
+Set `GOOGLE_FORM_WEBHOOK_SECRET` to a random value on the app server. For a
+local tunnel, configure the ngrok CLI, set `NGROK_URL` to its HTTPS URL, and
+run `npm run ngrok:dev` alongside the app and Inngest Dev Server.
+For a deployed app, open the editor at the public HTTPS URL or set
+`NEXT_PUBLIC_APP_URL` to that URL on the app server.
+
+Apply the pending Prisma migration with
+`npx prisma migrate deploy --config prisma7.config.ts` and regenerate the
+client with `npx prisma generate --config prisma7.config.ts`. Then save a
+workflow with a Google Form trigger and copy the Apps Script from its settings.
+
 First, run the development server:
 
 ```bash

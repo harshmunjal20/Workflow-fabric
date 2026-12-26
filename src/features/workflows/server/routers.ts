@@ -4,7 +4,7 @@ import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/
 import z from "zod"; // zod is a library for validating data
 import { PAGINATION } from "@/config/constants";
 import { NodeType } from "@/generated/prisma/enums";
-import { inngest } from "@/inngest/client";
+import { sendWorkflowExecution } from "@/inngest/send-workflow-execution";
 import type {Node} from "@xyflow/react";
 import type {Edge} from "@xyflow/react";
 
@@ -17,10 +17,7 @@ export const workflowsRouter = createTRPCRouter({
             where: { id: input.id, userId: ctx.auth.user.id },
          });
 
-         await inngest.send({
-            name: "workflows/execute.workflow",
-            data: { workflowId: workflow.id },
-         });
+         await sendWorkflowExecution({ workflowId: workflow.id });
 
          return workflow;
       }),
