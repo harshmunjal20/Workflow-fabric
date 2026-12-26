@@ -89,6 +89,9 @@ a 64-character hexadecimal key on the app server. Generate it once with
 same key across app instances and restarts so existing credentials remain readable.
 For Docker Compose, set it in `.env.docker`.
 
+The server encrypts keys and webhook URLs before storing them. Run
+`npm run test:credentials` to check compatibility with existing saved credentials.
+
 Create an API key entry on the **Credentials** page, then select it in the
 matching AI node's settings. Existing nodes can continue using the server's
 provider API keys. To rotate a saved API key, edit the credential and enter a
