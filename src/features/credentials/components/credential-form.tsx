@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TRPCClientError } from "@trpc/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -12,10 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { aiTextNodes } from "@/features/executions/components/ai-text/config";
 import { CredentialType } from "@/generated/prisma/enums";
 import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import { useTRPC } from "@/trpc/client";
+import { credentialProviders, isWebhookCredential } from "../providers";
 import { credentialFormSchema } from "../schema";
 
 export function CredentialView({ id }: { id: string }) {
@@ -29,21 +30,25 @@ export function CredentialView({ id }: { id: string }) {
 type FormValues = z.infer<typeof credentialFormSchema>;
 type ExistingCredential = { id: string; name: string; type: CredentialType };
 
-export function CredentialForm({ credential }: { credential?: ExistingCredential }) {
+export function CredentialForm({ credential, defaultType = CredentialType.OPENAI }: {
+  credential?: ExistingCredential;
+  defaultType?: CredentialType;
+}) {
   const trpc = useTRPC();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { handleError, modal } = useUpgradeModal();
   const create = useMutation(trpc.credentials.create.mutationOptions({ gcTime: 0 }));
   const update = useMutation(trpc.credentials.update.mutationOptions({ gcTime: 0 }));
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, watch, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(credentialFormSchema),
-    defaultValues: { name: credential?.name ?? "", type: credential?.type ?? CredentialType.OPENAI, value: "" },
+    defaultValues: { name: credential?.name ?? "", type: credential?.type ?? defaultType, value: "" },
   });
+  const secretLabel = isWebhookCredential(watch("type")) ? "Webhook URL" : "API key";
 
   async function save(values: FormValues) {
     if (!credential && !values.value) {
-      setError("value", { message: "Enter an API key." });
+      setError("value", { message: `Enter a ${secretLabel.toLowerCase()}.` });
       return;
     }
     try {
@@ -59,7 +64,9 @@ export function CredentialForm({ credential }: { credential?: ExistingCredential
     } catch (error) {
       create.reset();
       update.reset();
-      if (!handleError(error)) toast.error("Could not save the credential.");
+      if (error instanceof TRPCClientError && error.data?.code === "BAD_REQUEST") {
+        setError("value", { message: error.message });
+      } else if (!handleError(error)) toast.error("Could not save the credential.");
     }
   }
 
@@ -79,23 +86,23 @@ export function CredentialForm({ credential }: { credential?: ExistingCredential
               <Label htmlFor="credential-provider">Provider</Label>
               {credential ? (
                 <>
-                  <Input id="credential-provider" value={aiTextNodes[credential.type].label} readOnly />
+                  <Input id="credential-provider" value={credentialProviders[credential.type].label} readOnly />
                   <input type="hidden" {...register("type")} />
                 </>
               ) : (
                 <select id="credential-provider" className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                   {...register("type")}>
                   {Object.values(CredentialType).map((type) => (
-                    <option key={type} value={type}>{aiTextNodes[type].label}</option>
+                    <option key={type} value={type}>{credentialProviders[type].label}</option>
                   ))}
                 </select>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="credential-value">{credential ? "Replacement API key" : "API key"}</Label>
+              <Label htmlFor="credential-value">{credential ? `Replacement ${secretLabel.toLowerCase()}` : secretLabel}</Label>
               <Input id="credential-value" type="password" autoComplete="new-password"
                 {...register("value")} aria-invalid={!!errors.value} />
-              {credential && <p className="text-sm text-muted-foreground">Leave blank to keep the current key.</p>}
+              {credential && <p className="text-sm text-muted-foreground">Leave blank to keep the current value.</p>}
               {errors.value && <p role="alert" className="text-sm text-destructive">{errors.value.message}</p>}
             </div>
             <div className="flex gap-2">

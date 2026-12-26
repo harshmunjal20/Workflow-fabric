@@ -23,6 +23,7 @@ import {
 
 import { NodeType } from "@/generated/prisma/enums";
 import { aiTextNodes } from "@/features/executions/components/ai-text/config";
+import { webhookMessageNodes } from "@/features/executions/components/webhook-message/config";
 import { Separator} from "./ui/separator";
 import { StringWithAggregatesFilter } from "@/generated/prisma/commonInputTypes";
 
@@ -64,6 +65,10 @@ const executionNodes : NodeTypeOption[] = [
    ...([NodeType.GEMINI, NodeType.OPENAI, NodeType.ANTHROPIC] as const).map((type) => ({
       type,
       ...aiTextNodes[type],
+   })),
+   ...([NodeType.DISCORD, NodeType.SLACK] as const).map((type) => ({
+      type,
+      ...webhookMessageNodes[type],
    })),
 ]
 

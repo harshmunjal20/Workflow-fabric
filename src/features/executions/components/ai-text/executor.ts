@@ -3,8 +3,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { NonRetriableError } from "inngest";
-import { decryptCredential } from "@/features/credentials/server/encryption";
-import prisma from "@/lib/db";
+import { resolveCredential } from "@/features/credentials/server/resolve";
 import { renderWorkflowTemplate } from "../../lib/workflow-templates";
 import type { NodeExecutor } from "../../types";
 import { aiTextNodes, type AiTextNodeType } from "./config";
@@ -24,24 +23,9 @@ export const createAiTextExecutor = (type: AiTextNodeType): NodeExecutor =>
       throw new NonRetriableError(`${config.label} node: ${parsed.error.issues[0].message}`);
     }
     const { variableName, userPrompt, systemPrompt, credentialId } = parsed.data;
-    let apiKey: string | undefined;
-    if (credentialId) {
-      const identity = { id: credentialId, userId, type };
-      const credential = await prisma.credential.findUnique({
-        where: identity,
-        select: { encryptedValue: true },
-      });
-      if (!credential) {
-        throw new NonRetriableError(`${config.label} node: The selected credential is unavailable.`);
-      }
-      try {
-        apiKey = decryptCredential(credential.encryptedValue, identity);
-      } catch {
-        throw new NonRetriableError(`${config.label} node: Could not open the selected credential.`);
-      }
-    } else {
-      apiKey = process.env[config.apiKey]?.trim();
-    }
+    const apiKey = credentialId
+      ? await resolveCredential({ id: credentialId, userId, type }, config.label)
+      : process.env[config.apiKey]?.trim();
     if (!apiKey) {
       throw new NonRetriableError(`${config.label} node: Select a saved credential or set ${config.apiKey} on the app server.`);
     }
