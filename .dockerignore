@@ -1,0 +1,12 @@
+.git
+.agents
+.claude
+.windsurf
+.vscode
+.next
+node_modules
+src/generated/prisma
+.env*
+*.log
+*.pem
+*.tsbuildinfo

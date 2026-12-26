@@ -2,13 +2,15 @@
 
 import { ErrorView, LoadingView } from "@/components/entity-components";
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { ReactFlow, applyNodeChanges, applyEdgeChanges, addEdge , type Node, type Edge, type NodeChange, type EdgeChange, type Connection , Background, Controls, MiniMap , Panel } from "@xyflow/react";
 import '@xyflow/react/dist/style.css';
 import { NodeComponents } from "@/config/node-components";
 import { AddNodeButton } from "./add-node-button";
 import { useSetAtom } from "jotai";
 import {editorAtom } from "@/features/editor/store/atoms";
+import { NodeType } from '@/generated/prisma/enums';
+import { ExecuteWorkflowButton } from "./execute-workflow-button";
 
 // Stable reference simply means reusing the same object instead of creating new one each render
 export const EditorLoading = () => {
@@ -38,6 +40,11 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
    const onEdgesChange = useCallback(
       (changes : EdgeChange[]) => setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)), 
    []);
+
+   const hasManualTrigger = useMemo(() => {
+    return nodes.some((node) => node.type === NodeType.MANUAL_TRIGGER);
+   }, [nodes]);
+
 
    const onConnect = useCallback( // A callback is a function you pass to another function so it can call it when needed.
       (params : Connection) => setEdges((edgesSnapshot) => addEdge(params, edgesSnapshot)), // setEdges also has stable reference and has callback applyNodeChanges
@@ -69,6 +76,12 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
             <Panel position = "top-right">
                <AddNodeButton />
             </Panel>
+
+            {hasManualTrigger && (
+               <Panel position="bottom-center">
+                  <ExecuteWorkflowButton workflowId={workflowId} />
+               </Panel>
+            )}
          </ReactFlow>
       </div>
    )
