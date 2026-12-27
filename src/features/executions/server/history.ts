@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ExecutionStatus } from "@/generated/prisma/enums";
 import prisma from "@/lib/db";
 import type { WorkflowContext } from "../types";
+import { geminiErrors } from "../components/ai-text/gemini-errors";
 
 export function startExecution(workflowId: string, inngestEventId: string) {
   return prisma.execution.upsert({
@@ -26,7 +27,9 @@ export async function failExecution(
   inngestEventId: string,
   { message, stack, name }: { message?: string; stack?: string; name?: string },
 ) {
-  const error = name === "NonRetriableError" && message
+  // Inngest can wrap a failed step and change its error name.
+  const promptError = /^(Sarvam|Gemini|Groq|OpenAI|Anthropic) node: Invalid prompt template(?: on line \d+)?\./.test(message ?? "");
+  const error = message && (name === "NonRetriableError" || promptError || Object.values(geminiErrors).includes(message))
     ? message.replace(/https?:\/\/[^\s]+/gi, "[URL hidden]").slice(0, 500)
     : "The workflow failed. Check the execution trace in Inngest for more detail.";
   const errorStack = stack?.split("\n").filter((line) => /^\s+at\s/.test(line))

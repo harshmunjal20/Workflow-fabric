@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { googleSheetsSchema } from "@/features/executions/components/google-sheets/schema";
 import { planLoopBodies } from "@/features/executions/lib/loop-graph";
 import { generateSlug } from "random-word-slugs";
 import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/init";
@@ -13,13 +14,84 @@ import type {Edge} from "@xyflow/react";
 // ctx provides things like database connection and logged in users
 export const workflowsRouter = createTRPCRouter({
    execute: protectedProcedure
-      .input(z.object({ id: z.string() }))
+      .input(z.object({
+         id: z.string(),
+         triggerTest: z.object({
+            triggerId: z.string().min(1),
+            responses: z.string().max(16000).transform((text, ctx) => {
+               try {
+                  return z.record(z.unknown()).parse(JSON.parse(text));
+               } catch {
+                  ctx.addIssue({ code: "custom", message: "Enter a valid JSON object." });
+                  return z.NEVER;
+               }
+            }),
+         }).optional(),
+      }))
       .mutation(async ({ input, ctx }) => {
          const workflow = await prisma.workflow.findUniqueOrThrow({
             where: { id: input.id, userId: ctx.auth.user.id },
          });
 
-         await sendWorkflowExecution({ workflowId: workflow.id });
+         let initialData;
+         if (input.triggerTest) {
+            const nodes = await prisma.node.findMany({
+               where: { workflowId: workflow.id, OR: [{ id: input.triggerTest.triggerId }, { type: NodeType.GOOGLE_SHEETS }, { type: NodeType.HTTP_REQUEST }] },
+               select: { id: true, type: true, data: true },
+            });
+            const { triggerId, responses } = input.triggerTest;
+            const trigger = nodes.find(node => node.id === triggerId);
+            if (!trigger) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Save the workflow with this trigger before running it." });
+            }
+            if (nodes.some(node => node.type === NodeType.HTTP_REQUEST &&
+               !z.object({ endpoint: z.string().trim().min(1) }).safeParse(node.data).success)) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Configure the HTTP Request endpoint and save the workflow first." });
+            }
+            if (nodes.some(node => node.type === NodeType.GOOGLE_SHEETS && !googleSheetsSchema.safeParse(node.data).success)) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Google Sheets and save the workflow before testing." });
+            }
+            if (trigger.type === NodeType.GOOGLE_FORM_TRIGGER) {
+               const submission = {
+                  formId: "test-" + triggerId,
+                  formTitle: "Test submission",
+                  responseId: crypto.randomUUID(),
+                  timestamp: new Date().toISOString(),
+                  respondentEmail: "test@example.com",
+                  responses,
+               };
+               initialData = { googleForm: { ...submission, raw: submission } };
+            } else if (trigger.type === NodeType.STRIPE_TRIGGER) {
+               initialData = { stripe: {
+                  ...responses,
+                  livemode: false,
+                  eventId: "evt_test_" + crypto.randomUUID(),
+                  timestamp: Math.floor(Date.now() / 1000),
+               } };
+            } else if (trigger.type === NodeType.WEBHOOK_TRIGGER) {
+               initialData = { webhook: { body: responses } };
+            } else if (trigger.type === NodeType.SCHEDULE_TRIGGER) {
+               const schedule = z.object({ timeZone: z.string().min(1) }).safeParse(trigger.data);
+               if (!schedule.success) {
+                  throw new TRPCError({ code: "BAD_REQUEST", message: "Configure and save the Schedule Trigger first." });
+               }
+               initialData = { schedule: { scheduledAt: new Date().toISOString(), timeZone: schedule.data.timeZone } };
+            } else {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Save the workflow and refresh the editor." });
+            }
+         }
+
+         try {
+            await sendWorkflowExecution({ workflowId: workflow.id, initialData });
+         } catch (cause) {
+            throw new TRPCError({
+               code: "SERVICE_UNAVAILABLE",
+               message: process.env.INNGEST_EVENT_KEY || process.env.INNGEST_DEV
+                  ? "Could not start the workflow. Please try again later."
+                  : "Workflow execution is unavailable until an administrator connects Inngest.",
+               cause,
+            });
+         }
 
          return workflow;
       }),

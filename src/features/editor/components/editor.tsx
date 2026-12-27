@@ -2,7 +2,7 @@
 
 import { ErrorView, LoadingView } from "@/components/entity-components";
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { ReactFlow, applyNodeChanges, applyEdgeChanges, addEdge , type Node, type Edge, type NodeChange, type EdgeChange, type Connection , Background, Controls, MiniMap , Panel } from "@xyflow/react";
 import '@xyflow/react/dist/style.css';
 import { NodeComponents } from "@/config/node-components";
@@ -42,9 +42,11 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
       (changes : EdgeChange[]) => setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)), 
    []);
 
-   const hasManualTrigger = useMemo(() => {
-    return nodes.some((node) => node.type === NodeType.MANUAL_TRIGGER);
-   }, [nodes]);
+   const trigger = nodes.find(node =>
+      node.type === NodeType.MANUAL_TRIGGER || node.type === NodeType.GOOGLE_FORM_TRIGGER ||
+      node.type === NodeType.STRIPE_TRIGGER || node.type === NodeType.WEBHOOK_TRIGGER ||
+      node.type === NodeType.SCHEDULE_TRIGGER
+   );
 
 
    const onConnect = useCallback( // A callback is a function you pass to another function so it can call it when needed.
@@ -79,9 +81,9 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
                <AddNodeButton />
             </Panel>
 
-            {hasManualTrigger && (
+            {trigger && (
                <Panel position="bottom-center">
-                  <ExecuteWorkflowButton workflowId={workflowId} />
+                  <ExecuteWorkflowButton workflowId={workflowId} key={trigger.id} trigger={trigger} />
                </Panel>
             )}
          </ReactFlow>

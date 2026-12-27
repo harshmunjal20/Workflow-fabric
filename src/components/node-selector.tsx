@@ -135,7 +135,12 @@ export function NodeSelector({open, onOpenChange, children} : NodeSelectorProps)
          );
 
          if (hasTrigger) {
-            toast.error("Only one trigger is allowed per workflow.");
+            if (selection.type === NodeType.MANUAL_TRIGGER) {
+               onOpenChange(false);
+               toast.info("Use Execute workflow at the bottom of the canvas to run this trigger.");
+            } else {
+               toast.error("This workflow already has a trigger. Remove it before adding another.");
+            }
             return;
          }
       }
