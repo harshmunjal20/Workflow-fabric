@@ -76,7 +76,8 @@ export function AiTextDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ai-system-prompt">System prompt (optional)</Label>
-            <Textarea id="ai-system-prompt" {...register("systemPrompt")} />
+            <Textarea id="ai-system-prompt" aria-invalid={!!errors.systemPrompt} {...register("systemPrompt")} />
+            {errors.systemPrompt && <p role="alert" className="text-sm text-destructive">{errors.systemPrompt.message}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="ai-user-prompt">User prompt</Label>
