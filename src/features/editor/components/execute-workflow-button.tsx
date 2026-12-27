@@ -1,3 +1,5 @@
+import { NodeType } from "@/generated/prisma/enums";
+import type { Node } from "@xyflow/react";
 import { useState } from "react";
 import { FlaskConicalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,17 +10,31 @@ import { useExecuteWorkflow } from "@/features/workflows/hooks/use-workflows";
 
 export const ExecuteWorkflowButton = ({
   workflowId,
-  formTriggerId,
+  trigger,
 }: {
   workflowId: string;
-  formTriggerId?: string;
+  trigger: Node;
 }) => {
   const execute = useExecuteWorkflow();
   const [open, setOpen] = useState(false);
-  const [responses, setResponses] = useState('{"Name": "Alex", "Email": "alex@example.com"}');
+  const isForm = trigger.type === NodeType.GOOGLE_FORM_TRIGGER;
+  const isSchedule = trigger.type === NodeType.SCHEDULE_TRIGGER;
+  const isStripe = trigger.type === NodeType.STRIPE_TRIGGER;
+  const label = isForm ? "Google Form answers" : isStripe ? "Stripe event" : "Webhook body";
+  const [responses, setResponses] = useState(() => {
+    if (isSchedule) return "{}";
+    if (isStripe) return JSON.stringify({
+      eventType: "payment_intent.succeeded",
+      amount: 2500,
+      currency: "inr",
+      customerId: "cus_example",
+      raw: { id: "pi_example", object: "payment_intent" },
+    }, null, 2);
+    return isForm ? '{"Name": "Alex", "Email": "alex@example.com"}' : '{"name": "Alex"}';
+  });
   const [error, setError] = useState("");
 
-  if (!formTriggerId) {
+  if (trigger.type === NodeType.MANUAL_TRIGGER) {
     return (
       <Button size="lg" onClick={() => execute.mutate({ id: workflowId })} disabled={execute.isPending}>
         <FlaskConicalIcon className="size-4" />
@@ -32,12 +48,12 @@ export const ExecuteWorkflowButton = ({
       const answers = JSON.parse(responses);
       if (!answers || typeof answers !== "object" || Array.isArray(answers)) throw new Error();
     } catch {
-      setError("Enter a JSON object with question titles and answers.");
+      setError("Enter a valid JSON object.");
       return;
     }
     setError("");
     execute.mutate(
-      { id: workflowId, formTest: { triggerId, responses } },
+      { id: workflowId, triggerTest: { triggerId, responses } },
       { onSuccess: () => setOpen(false) },
     );
   }
@@ -45,22 +61,24 @@ export const ExecuteWorkflowButton = ({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg"><FlaskConicalIcon className="size-4" />Test workflow</Button>
+        <Button size="lg"><FlaskConicalIcon className="size-4" />Execute workflow</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Test Google Form submission</DialogTitle>
+          <DialogTitle>Run saved workflow</DialogTitle>
           <DialogDescription>
-            This runs the saved workflow and can write real rows to Google Sheets.
-            Match the question titles to your form.
+            {isSchedule ? "Run now using the saved schedule?s time zone." : "Edit the sample data to match your workflow."}
+            {" "}This run can send real requests, messages, and spreadsheet rows.
           </DialogDescription>
         </DialogHeader>
-        <label htmlFor="sample-answers">Sample answers (JSON)</label>
-        <textarea id="sample-answers" className="min-h-28 rounded-md border p-3 font-mono text-sm"
+        <div hidden={isSchedule} className="grid gap-2">
+          <label htmlFor="sample-answers">{label} (JSON)</label>
+          <textarea id="sample-answers" className="min-h-28 rounded-md border p-3 font-mono text-sm"
           maxLength={16000} value={responses} onChange={event => setResponses(event.target.value)} />
+        </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button disabled={execute.isPending} onClick={() => runTest(formTriggerId)}>Run saved workflow</Button>
+          <Button disabled={execute.isPending} onClick={() => runTest(trigger.id)}>Run saved workflow</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

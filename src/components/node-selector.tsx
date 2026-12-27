@@ -135,9 +135,9 @@ export function NodeSelector({open, onOpenChange, children} : NodeSelectorProps)
          );
 
          if (hasTrigger) {
-            if (selection.type === NodeType.MANUAL_TRIGGER && nodes.some(node => node.type === NodeType.GOOGLE_FORM_TRIGGER)) {
+            if (selection.type === NodeType.MANUAL_TRIGGER) {
                onOpenChange(false);
-               toast.info("Use Test workflow below the canvas to try a sample form response.");
+               toast.info("Use Execute workflow at the bottom of the canvas to run this trigger.");
             } else {
                toast.error("This workflow already has a trigger. Remove it before adding another.");
             }

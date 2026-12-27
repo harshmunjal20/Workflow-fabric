@@ -42,8 +42,11 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
       (changes : EdgeChange[]) => setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)), 
    []);
 
-   const hasManualTrigger = nodes.some(node => node.type === NodeType.MANUAL_TRIGGER);
-   const formTrigger = nodes.find(node => node.type === NodeType.GOOGLE_FORM_TRIGGER);
+   const trigger = nodes.find(node =>
+      node.type === NodeType.MANUAL_TRIGGER || node.type === NodeType.GOOGLE_FORM_TRIGGER ||
+      node.type === NodeType.STRIPE_TRIGGER || node.type === NodeType.WEBHOOK_TRIGGER ||
+      node.type === NodeType.SCHEDULE_TRIGGER
+   );
 
 
    const onConnect = useCallback( // A callback is a function you pass to another function so it can call it when needed.
@@ -78,9 +81,9 @@ export const Editor = ({ workflowId } : { workflowId : string}) => {
                <AddNodeButton />
             </Panel>
 
-            {(hasManualTrigger || formTrigger) && (
+            {trigger && (
                <Panel position="bottom-center">
-                  <ExecuteWorkflowButton workflowId={workflowId} formTriggerId={formTrigger?.id} />
+                  <ExecuteWorkflowButton workflowId={workflowId} key={trigger.id} trigger={trigger} />
                </Panel>
             )}
          </ReactFlow>

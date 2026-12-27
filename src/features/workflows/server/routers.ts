@@ -16,13 +16,13 @@ export const workflowsRouter = createTRPCRouter({
    execute: protectedProcedure
       .input(z.object({
          id: z.string(),
-         formTest: z.object({
+         triggerTest: z.object({
             triggerId: z.string().min(1),
             responses: z.string().max(16000).transform((text, ctx) => {
                try {
                   return z.record(z.unknown()).parse(JSON.parse(text));
                } catch {
-                  ctx.addIssue({ code: "custom", message: "Enter form answers as a JSON object." });
+                  ctx.addIssue({ code: "custom", message: "Enter a valid JSON object." });
                   return z.NEVER;
                }
             }),
@@ -34,27 +34,51 @@ export const workflowsRouter = createTRPCRouter({
          });
 
          let initialData;
-         if (input.formTest) {
+         if (input.triggerTest) {
             const nodes = await prisma.node.findMany({
-               where: { workflowId: workflow.id, type: { in: [NodeType.GOOGLE_FORM_TRIGGER, NodeType.GOOGLE_SHEETS] } },
+               where: { workflowId: workflow.id, OR: [{ id: input.triggerTest.triggerId }, { type: NodeType.GOOGLE_SHEETS }, { type: NodeType.HTTP_REQUEST }] },
                select: { id: true, type: true, data: true },
             });
-            const { triggerId, responses } = input.formTest;
-            if (!nodes.some(node => node.id === triggerId && node.type === NodeType.GOOGLE_FORM_TRIGGER)) {
-               throw new TRPCError({ code: "BAD_REQUEST", message: "Save your Google Form trigger before testing." });
+            const { triggerId, responses } = input.triggerTest;
+            const trigger = nodes.find(node => node.id === triggerId);
+            if (!trigger) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Save the workflow with this trigger before running it." });
+            }
+            if (nodes.some(node => node.type === NodeType.HTTP_REQUEST &&
+               !z.object({ endpoint: z.string().trim().min(1) }).safeParse(node.data).success)) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Configure the HTTP Request endpoint and save the workflow first." });
             }
             if (nodes.some(node => node.type === NodeType.GOOGLE_SHEETS && !googleSheetsSchema.safeParse(node.data).success)) {
                throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Google Sheets and save the workflow before testing." });
             }
-            const submission = {
-               formId: "test-" + triggerId,
-               formTitle: "Test submission",
-               responseId: crypto.randomUUID(),
-               timestamp: new Date().toISOString(),
-               respondentEmail: "test@example.com",
-               responses,
-            };
-            initialData = { googleForm: { ...submission, raw: submission } };
+            if (trigger.type === NodeType.GOOGLE_FORM_TRIGGER) {
+               const submission = {
+                  formId: "test-" + triggerId,
+                  formTitle: "Test submission",
+                  responseId: crypto.randomUUID(),
+                  timestamp: new Date().toISOString(),
+                  respondentEmail: "test@example.com",
+                  responses,
+               };
+               initialData = { googleForm: { ...submission, raw: submission } };
+            } else if (trigger.type === NodeType.STRIPE_TRIGGER) {
+               initialData = { stripe: {
+                  ...responses,
+                  livemode: false,
+                  eventId: "evt_test_" + crypto.randomUUID(),
+                  timestamp: Math.floor(Date.now() / 1000),
+               } };
+            } else if (trigger.type === NodeType.WEBHOOK_TRIGGER) {
+               initialData = { webhook: { body: responses } };
+            } else if (trigger.type === NodeType.SCHEDULE_TRIGGER) {
+               const schedule = z.object({ timeZone: z.string().min(1) }).safeParse(trigger.data);
+               if (!schedule.success) {
+                  throw new TRPCError({ code: "BAD_REQUEST", message: "Configure and save the Schedule Trigger first." });
+               }
+               initialData = { schedule: { scheduledAt: new Date().toISOString(), timeZone: schedule.data.timeZone } };
+            } else {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Save the workflow and refresh the editor." });
+            }
          }
 
          try {
