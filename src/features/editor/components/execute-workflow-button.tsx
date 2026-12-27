@@ -1,12 +1,20 @@
 import { NodeType } from "@/generated/prisma/enums";
-import type { Node } from "@xyflow/react";
+import { useReactFlow, type Edge, type Node } from "@xyflow/react";
 import { useState } from "react";
 import { FlaskConicalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { useExecuteWorkflow } from "@/features/workflows/hooks/use-workflows";
+import { useExecuteWorkflow, useSuspenseWorkflow, useUpdateWorkflow } from "@/features/workflows/hooks/use-workflows";
+
+function graphSnapshot(nodes: Node[], edges: Edge[]) {
+  return JSON.stringify({
+    nodes: nodes.map(({ id, type, position, data }) => ({ id, type, position, data })),
+    edges: edges.map(({ source, target, sourceHandle, targetHandle }) =>
+      [source, target, sourceHandle || "main", targetHandle || "main"]),
+  });
+}
 
 export const ExecuteWorkflowButton = ({
   workflowId,
@@ -16,6 +24,10 @@ export const ExecuteWorkflowButton = ({
   trigger: Node;
 }) => {
   const execute = useExecuteWorkflow();
+  const save = useUpdateWorkflow();
+  const { data: saved } = useSuspenseWorkflow(workflowId);
+  const { getNodes, getEdges } = useReactFlow();
+  const pending = save.isPending || execute.isPending;
   const [open, setOpen] = useState(false);
   const isForm = trigger.type === NodeType.GOOGLE_FORM_TRIGGER;
   const isSchedule = trigger.type === NodeType.SCHEDULE_TRIGGER;
@@ -34,9 +46,24 @@ export const ExecuteWorkflowButton = ({
   });
   const [error, setError] = useState("");
 
+  async function run(triggerTest?: { triggerId: string; responses: string }) {
+    if (pending) return;
+    const nodes = getNodes();
+    const edges = getEdges();
+    if (graphSnapshot(nodes, edges) !== graphSnapshot(saved.nodes, saved.edges)) {
+      try {
+        await save.mutateAsync({ id: workflowId, nodes, edges });
+      } catch {
+        // The save hook displays the error. Never queue the previous graph.
+        return;
+      }
+    }
+    execute.mutate({ id: workflowId, triggerTest }, { onSuccess: () => setOpen(false) });
+  }
+
   if (trigger.type === NodeType.MANUAL_TRIGGER) {
     return (
-      <Button size="lg" onClick={() => execute.mutate({ id: workflowId })} disabled={execute.isPending}>
+      <Button size="lg" onClick={() => run()} disabled={pending}>
         <FlaskConicalIcon className="size-4" />
         Execute workflow
       </Button>
@@ -52,10 +79,7 @@ export const ExecuteWorkflowButton = ({
       return;
     }
     setError("");
-    execute.mutate(
-      { id: workflowId, triggerTest: { triggerId, responses } },
-      { onSuccess: () => setOpen(false) },
-    );
+    void run({ triggerId, responses });
   }
 
   return (
@@ -65,10 +89,10 @@ export const ExecuteWorkflowButton = ({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Run saved workflow</DialogTitle>
+          <DialogTitle>Execute workflow</DialogTitle>
           <DialogDescription>
-            {isSchedule ? "Run now using the saved schedule?s time zone." : "Edit the sample data to match your workflow."}
-            {" "}This run can send real requests, messages, and spreadsheet rows.
+            {isSchedule ? "Run now using the configured time zone." : "Edit the sample data to match your workflow."}
+            {" "}Changes will be saved first. This run can send real requests, messages, and spreadsheet rows.
           </DialogDescription>
         </DialogHeader>
         <div hidden={isSchedule} className="grid gap-2">
@@ -78,7 +102,7 @@ export const ExecuteWorkflowButton = ({
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
-          <Button disabled={execute.isPending} onClick={() => runTest(trigger.id)}>Run saved workflow</Button>
+          <Button disabled={pending} onClick={() => runTest(trigger.id)}>{save.isPending ? "Saving..." : execute.isPending ? "Queuing..." : "Save and run"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
