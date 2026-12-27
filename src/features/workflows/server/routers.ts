@@ -19,7 +19,17 @@ export const workflowsRouter = createTRPCRouter({
             where: { id: input.id, userId: ctx.auth.user.id },
          });
 
-         await sendWorkflowExecution({ workflowId: workflow.id });
+         try {
+            await sendWorkflowExecution({ workflowId: workflow.id });
+         } catch (cause) {
+            throw new TRPCError({
+               code: "SERVICE_UNAVAILABLE",
+               message: process.env.INNGEST_EVENT_KEY || process.env.INNGEST_DEV
+                  ? "Could not start the workflow. Please try again later."
+                  : "Workflow execution is unavailable until an administrator connects Inngest.",
+               cause,
+            });
+         }
 
          return workflow;
       }),

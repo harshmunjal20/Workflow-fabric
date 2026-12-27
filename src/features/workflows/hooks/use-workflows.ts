@@ -130,7 +130,7 @@ export const useExecuteWorkflow = () => {
         toast.success(`Workflow "${data.name}" queued`);
       },
       onError: (error) => {
-        toast.error(`Failed to execute workflow: ${error.message}`);
+        toast.error(error.message);
       },
     }),
   );
