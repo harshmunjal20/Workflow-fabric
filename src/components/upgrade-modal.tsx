@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 interface UpgradeModalProps {
    open : boolean,
@@ -33,7 +34,15 @@ export const UpgradeModal = ({ open, onOpenChange } : UpgradeModalProps) => {
             <AlertDialogFooter>
                <AlertDialogCancel>Cancel</AlertDialogCancel>
                <AlertDialogAction 
-                  onClick = {() => {authClient.checkout({slug : "pro"})}}
+                  onClick={async () => {
+                     try {
+                        const result = await authClient.checkout({ slug: "pro" });
+                        if (!result?.error) return;
+                     } catch {
+                        // Keep provider errors out of the user-facing message.
+                     }
+                     toast.error("Couldn’t open checkout.");
+                  }}
                >
                   Upgrade Now
                </AlertDialogAction>              

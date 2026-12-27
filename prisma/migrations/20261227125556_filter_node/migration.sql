@@ -1,0 +1,2 @@
+ALTER TYPE "NodeType" ADD VALUE 'FILTER';
+ALTER TABLE "Execution" ADD COLUMN "stopReason" TEXT;

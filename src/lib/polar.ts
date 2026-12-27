@@ -1,7 +1,10 @@
 import { Polar } from "@polar-sh/sdk";
 
+const accessToken = process.env.POLAR_ACCESS_TOKEN?.trim();
+export const billingEnabled = Boolean(accessToken);
+
 export const polarClient = new Polar({
-   accessToken : process.env.POLAR_ACCESS_TOKEN,
+   accessToken,
    server : "sandbox"
 });
 

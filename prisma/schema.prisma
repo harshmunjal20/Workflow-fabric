@@ -87,6 +87,9 @@ model Credential {
 enum CredentialType {
   OPENAI
   ANTHROPIC
+  SARVAM
+  GROQ
+  GOOGLE_SHEETS
   GEMINI
   DISCORD
   SLACK
@@ -120,6 +123,7 @@ model Node {
   credential        Credential?  @relation(fields: [credentialId], references: [id], onDelete: SetNull)
 
   @@index([credentialId])
+  @@index([type])
 }
 
 model Connection {
@@ -142,9 +146,18 @@ enum NodeType {
   INITIAL
   MANUAL_TRIGGER
   HTTP_REQUEST
+  SET_FIELDS
+  FILTER
+  IF_ELSE
+  LOOP
+  GOOGLE_SHEETS
   GOOGLE_FORM_TRIGGER
+  WEBHOOK_TRIGGER
+  SCHEDULE_TRIGGER
   STRIPE_TRIGGER
   ANTHROPIC
+  SARVAM
+  GROQ
   GEMINI
   OPENAI
   DISCORD
@@ -164,6 +177,7 @@ model Execution {
   status         ExecutionStatus @default(RUNNING)
   error          String?         @db.Text
   errorStack     String?         @db.Text
+  stopReason     String?
   startedAt      DateTime        @default(now())
   completedAt    DateTime?
   inngestEventId String          @unique

@@ -59,7 +59,7 @@ export const BaseTriggerNode = memo(({
             <BaseNode status = {status} onDoubleClick={onDoubleClick} className= "rounded-l-2xl relative group">
                <BaseNodeContent>
                   {typeof Icon === "string" ? (
-                     <Image src={Icon} alt={name} width={16} height={16} />
+                     <Image src={Icon} alt="" width={24} height={24} className="size-6 object-contain" />
                   )
                      : (
                         <Icon className="text-muted-foreground" />

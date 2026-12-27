@@ -208,6 +208,10 @@
   /* This is the custom code that i added , above @ layer base code  */
 
 /* React Flow node selection styles */
+.dark img[src$="/openai.svg"] {
+  filter: invert(1);
+}
+
 .react-flow__node.selected #base-node {
   @apply ring-3 ring-muted-foreground/25 shadow-lg;
 }

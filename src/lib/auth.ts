@@ -2,7 +2,7 @@ import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma  from "./db";
-import { polarClient } from "./polar";
+import { billingEnabled, polarClient } from "./polar";
 import { getSocialProviders } from "./social-providers";
 
 export const auth = betterAuth({
@@ -14,7 +14,7 @@ export const auth = betterAuth({
       autoSignIn : true // automatically signs in when someone registers
    },
    socialProviders: getSocialProviders(),
-   plugins : process.env.POLAR_ACCESS_TOKEN ? [
+   plugins : billingEnabled ? [
       polar({
          client : polarClient,
          createCustomerOnSignUp: true,

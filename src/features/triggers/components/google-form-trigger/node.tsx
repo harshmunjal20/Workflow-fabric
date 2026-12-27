@@ -1,12 +1,13 @@
 "use client";
 
 import type { NodeProps } from "@xyflow/react";
-import { ListChecksIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { memo, useState } from "react";
 import { useNodeStatus } from "@/features/executions/components/workflow-node-status";
 import { BaseTriggerNode } from "../base-trigger-node";
-import { GoogleFormTriggerDialog } from "./dialog";
+import dynamic from "next/dynamic";
+
+const GoogleFormTriggerDialog = dynamic(() => import("./dialog").then((module) => module.GoogleFormTriggerDialog));
 
 export const GoogleFormTriggerNode = memo(function GoogleFormTriggerNode(props: NodeProps) {
   const { workflowId } = useParams<{ workflowId: string }>();
@@ -19,7 +20,7 @@ export const GoogleFormTriggerNode = memo(function GoogleFormTriggerNode(props: 
       {open && <GoogleFormTriggerDialog workflowId={workflowId} onClose={() => setOpen(false)} />}
       <BaseTriggerNode
         {...props}
-        icon={ListChecksIcon}
+        icon="/logos/googleform.svg"
         name="Google Form"
         description="When a form response is submitted"
         status={status}

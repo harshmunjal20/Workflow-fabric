@@ -6,12 +6,16 @@ import prisma from "@/lib/db";
 import { createTRPCRouter, premiumProcedure, protectedProcedure } from "@/trpc/init";
 import { parseMessageWebhookUrl } from "@/features/executions/lib/message-webhook-url";
 import { credentialFormSchema } from "../schema";
+import { parseGoogleServiceAccount } from "../google-service-account";
 import { encryptCredential } from "./encryption";
 
 const metadata = { id: true, name: true, type: true, createdAt: true, updatedAt: true } as const;
 const byId = z.object({ id: z.string().min(1) });
 
 function validateCredential(type: z.infer<typeof credentialFormSchema>["type"], value: string) {
+  if (type === "GOOGLE_SHEETS" && !parseGoogleServiceAccount(value)) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Paste a valid Google service account JSON key." });
+  }
   if ((type === "DISCORD" || type === "SLACK") && !parseMessageWebhookUrl(type, value)) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid HTTPS webhook URL for this provider." });
   }

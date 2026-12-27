@@ -52,6 +52,10 @@ export function ExecutionView({ executionId }: { executionId: string }) {
               <dd className="break-all font-mono">{execution.inngestEventId}</dd>
             </div>
           </dl>
+          {execution.stopReason && <section className="space-y-2">
+            <h2 className="font-medium">Stopped by Filter</h2>
+            <p className="break-words text-sm">{execution.stopReason}</p>
+          </section>}
           {execution.error && <section className="space-y-2">
             <h2 className="font-medium text-destructive">Error</h2>
             <p className="break-words text-sm">{execution.error}</p>

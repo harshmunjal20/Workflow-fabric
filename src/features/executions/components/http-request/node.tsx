@@ -4,7 +4,10 @@ import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
 import { GlobeIcon } from "lucide-react";
 import { memo, useState } from "react";
 import { BaseExecutionNode } from "../base-execution-node";
-import { HttpRequestFormValues, HttpRequestDialog } from "./dialog"
+import dynamic from "next/dynamic";
+import type { HttpRequestFormValues } from "./dialog";
+
+const HttpRequestDialog = dynamic(() => import("./dialog").then((module) => module.HttpRequestDialog));
 import { useNodeStatus } from "../workflow-node-status";
 
 type HttpRequestNodeData = {
@@ -47,12 +50,12 @@ export const HttpRequestNode = memo((props : NodeProps<HttpRequestNodeType>) => 
 
    return (
       <>
-         <HttpRequestDialog 
+         {dialogOpen && <HttpRequestDialog
             open = {dialogOpen} 
             onOpenChange = {setDialogOpen} 
             onSubmit = {handleSubmit}
             defaultValues = {nodeData}
-         />
+         />}
          <BaseExecutionNode
             {...props}
             id = {props.id}

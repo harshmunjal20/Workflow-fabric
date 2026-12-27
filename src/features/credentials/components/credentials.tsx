@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
+import Image from "next/image";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { toast } from "sonner";
 import {
@@ -36,7 +37,7 @@ export function Credentials() {
 
   return (
     <EntityContainer
-      header={<EntityHeader title="Credentials" description="Manage provider API keys."
+      header={<EntityHeader title="Credentials" description="Manage integration credentials."
         newButtonHref="/credentials/new" newButtonLabel="New credential" />}
       search={<EntitySearch value={searchValue} onChange={onSearchChange} placeholder="Search credentials" />}
       pagination={result && <EntityPagination page={result.page} totalPages={result.totalPages}
@@ -50,13 +51,13 @@ export function Credentials() {
           getKey={({ id }) => id}
           emptyView={<EmptyView message={params.search ? "No matching credentials." : "No credentials yet."} />}
           renderItem={(item) => {
-            const { label, icon: Icon } = credentialProviders[item.type];
+            const { label, icon } = credentialProviders[item.type];
             return (
               <EntityItem
                 href={`/credentials/${item.id}`}
                 title={item.name}
                 subtitle={`${label} · Updated ${formatDistanceToNow(item.updatedAt, { addSuffix: true })}`}
-                image={<Icon className="size-5" />}
+                image={<Image src={icon} alt="" width={20} height={20} className="size-5 object-contain" />}
                 onRemove={() => {
                   if (window.confirm(`Delete "${item.name}"? Nodes using it will need another credential.`)) {
                     remove.mutate({ id: item.id });
