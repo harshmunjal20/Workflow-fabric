@@ -12,10 +12,12 @@ export function startExecution(workflowId: string, inngestEventId: string) {
   });
 }
 
-export async function completeExecution(workflowId: string, inngestEventId: string, output: WorkflowContext) {
+export async function completeExecution(
+  workflowId: string, inngestEventId: string, output: WorkflowContext, stopReason: string | null = null,
+) {
   await prisma.execution.updateMany({
     where: { workflowId, inngestEventId, status: ExecutionStatus.RUNNING },
-    data: { status: ExecutionStatus.SUCCESS, completedAt: new Date(), output: output as Prisma.InputJsonObject },
+    data: { status: ExecutionStatus.SUCCESS, completedAt: new Date(), output: output as Prisma.InputJsonObject, stopReason },
   });
 }
 

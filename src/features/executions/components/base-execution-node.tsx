@@ -14,6 +14,7 @@ interface BaseExecutionNodeProps extends NodeProps {
    name: string;
    description?: string;
    children?: ReactNode;
+   sourceHandles?: ReactNode;
    status? : NodeStatus;
    onSettings?: () => void;
    onDoubleClick?: () => void;
@@ -25,6 +26,7 @@ export const BaseExecutionNode = memo(({
    name,
    description,
    children,
+   sourceHandles,
    onSettings,
    onDoubleClick,
    status
@@ -57,7 +59,7 @@ export const BaseExecutionNode = memo(({
             <BaseNode status = {status}onDoubleClick={onDoubleClick}>
                <BaseNodeContent>
                   {typeof Icon === "string" ? (
-                     <Image src={Icon} alt={name} width={16} height={16} />
+                     <Image src={Icon} alt="" width={24} height={24} className="size-6 object-contain" />
                   )
                      : (
                         <Icon className="text-muted-foreground" />
@@ -70,11 +72,11 @@ export const BaseExecutionNode = memo(({
                      position={Position.Left}
                   />
 
-                  <BaseHandle
+                  {sourceHandles ?? <BaseHandle
                      id="source-1"
                      type="source"
                      position={Position.Right}
-                  />
+                  />}
                </BaseNodeContent>
             </BaseNode>
          </NodeStatusIndicator>

@@ -42,6 +42,7 @@
     "date-fns": "^4.4.0",
     "dotenv": "^17.4.2",
     "embla-carousel-react": "^8.6.0",
+    "google-auth-library": "^11.4.1",
     "groq-sdk": "^1.6.0",
     "handlebars": "^4.7.9",
     "ingest": "^1.0.0",

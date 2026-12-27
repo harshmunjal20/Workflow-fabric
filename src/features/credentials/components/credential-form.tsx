@@ -44,7 +44,8 @@ export function CredentialForm({ credential, defaultType = CredentialType.OPENAI
     resolver: zodResolver(credentialFormSchema),
     defaultValues: { name: credential?.name ?? "", type: credential?.type ?? defaultType, value: "" },
   });
-  const secretLabel = isWebhookCredential(watch("type")) ? "Webhook URL" : "API key";
+  const type = watch("type");
+  const secretLabel = type === "GOOGLE_SHEETS" ? "Service account JSON key" : isWebhookCredential(type) ? "Webhook URL" : "API key";
 
   async function save(values: FormValues) {
     if (!credential && !values.value) {
@@ -102,6 +103,9 @@ export function CredentialForm({ credential, defaultType = CredentialType.OPENAI
               <Label htmlFor="credential-value">{credential ? `Replacement ${secretLabel.toLowerCase()}` : secretLabel}</Label>
               <Input id="credential-value" type="password" autoComplete="new-password"
                 {...register("value")} aria-invalid={!!errors.value} />
+              {type === "GOOGLE_SHEETS" && <p className="text-sm text-muted-foreground">
+                Paste the downloaded service account JSON and share the spreadsheet with its email as an editor.
+              </p>}
               {credential && <p className="text-sm text-muted-foreground">Leave blank to keep the current value.</p>}
               {errors.value && <p role="alert" className="text-sm text-destructive">{errors.value.message}</p>}
             </div>

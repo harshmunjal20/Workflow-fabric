@@ -25,7 +25,21 @@ export const useCreateWorkflow = () => {
          // empty object passed to this getMany params, because we are not invalidating for specifiic state of params, we are invalidating for all of them
       }, // we get the data we just created , here names were generated randomly
       onError : (error) => {
-         toast.error(`Failed to create workflow  "${error.message}"`);
+         switch (error.data?.code) {
+            case "UNAUTHORIZED":
+               toast.error("Please sign in to create a workflow.");
+               break;
+            case "FORBIDDEN":
+               break; // The create button opens the upgrade dialog.
+            case "SERVICE_UNAVAILABLE":
+               toast.error("We couldn’t verify your subscription. Please try again later.");
+               break;
+            case "PRECONDITION_FAILED":
+               toast.error("Creating workflows requires billing to be configured on this app.");
+               break;
+            default:
+               toast.error("Couldn’t create the workflow. Please try again.");
+         }
       },
    }));
 };

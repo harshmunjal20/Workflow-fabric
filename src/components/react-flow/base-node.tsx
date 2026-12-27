@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { forwardRef, type HTMLAttributes, ComponentProps } from "react";
 import { NodeStatus } from "./node-status-indicator";
-import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
+import { CheckCircle2Icon, CircleMinusIcon, Loader2Icon, XCircleIcon } from "lucide-react";
 
 interface BaseNodeProps extends HTMLAttributes<HTMLDivElement> {
   status?: NodeStatus;
@@ -29,6 +29,9 @@ export const BaseNode = forwardRef<
     )}
     {status === "loading" && (
       <Loader2Icon className="absolute -right-0.5 -bottom-0.5 size-2 text-blue-700 stroke-3 animate-spin" />
+    )}
+    {status === "skipped" && (
+      <CircleMinusIcon aria-label="Skipped" className="absolute right-0.5 bottom-0.5 size-3 text-muted-foreground" />
     )}
   </div>
 ));

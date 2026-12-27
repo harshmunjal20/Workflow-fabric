@@ -2,7 +2,9 @@ import { NodeProps } from "@xyflow/react";
 import { memo , useState} from "react";
 import { MousePointerIcon } from "lucide-react";
 import { BaseTriggerNode } from "../base-trigger-node";
-import { ManualTriggerDialog } from "./dialog";
+import dynamic from "next/dynamic";
+
+const ManualTriggerDialog = dynamic(() => import("./dialog").then((module) => module.ManualTriggerDialog));
 import { useNodeStatus } from "@/features/executions/components/workflow-node-status";
 
 // This will be not be having settings, It will have a simple onClick event, 
@@ -15,7 +17,7 @@ export const ManualTriggerNode = memo((props : NodeProps) => {
 
    return (
       <>
-         <ManualTriggerDialog open = {dialogOpen} onOpenChange = {setDialogOpen}/>
+         {dialogOpen && <ManualTriggerDialog open={dialogOpen} onOpenChange={setDialogOpen} />}
          <BaseTriggerNode
             {...props}
             icon = {MousePointerIcon}

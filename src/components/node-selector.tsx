@@ -5,9 +5,13 @@ import { useReactFlow } from "@xyflow/react";
 import type { Node } from "@xyflow/react";
 import {
    GlobeIcon,
-   ListChecksIcon,
+   GitBranchIcon,
+   RepeatIcon,
+   FilterIcon,
+   ListFilterIcon,
    MousePointerIcon,
-   CreditCardIcon,
+   WebhookIcon,
+   CalendarClockIcon,
 } from "lucide-react";
 
 import { useCallback } from "react";
@@ -45,13 +49,25 @@ const triggerNodes: NodeTypeOption[] = [
       type: NodeType.GOOGLE_FORM_TRIGGER,
       label: "Google Form",
       description: "Runs the workflow when a Google Form is submitted.",
-      icon: ListChecksIcon,
+      icon: "/logos/googleform.svg",
    },
    {
       type: NodeType.STRIPE_TRIGGER,
       label: "Stripe Event",
       description: "Runs the workflow when a Stripe event arrives.",
-      icon: CreditCardIcon,
+      icon: "/logos/stripe.svg",
+   },
+   {
+      type: NodeType.WEBHOOK_TRIGGER,
+      label: "Webhook Trigger",
+      description: "Run when an authenticated JSON request arrives",
+      icon: WebhookIcon,
+   },
+   {
+      type: NodeType.SCHEDULE_TRIGGER,
+      label: "Schedule Trigger",
+      description: "Run daily or weekly in a chosen time zone",
+      icon: CalendarClockIcon,
    },
 ]
 
@@ -62,7 +78,37 @@ const executionNodes : NodeTypeOption[] = [
       description : "Makes an HTTP Request",
       icon : GlobeIcon
    },
-   ...([NodeType.GEMINI, NodeType.OPENAI, NodeType.ANTHROPIC] as const).map((type) => ({
+   {
+      type: NodeType.SET_FIELDS,
+      label: "Set Fields",
+      description: "Build a JSON object from workflow values",
+      icon: ListFilterIcon,
+   },
+   {
+      type: NodeType.FILTER,
+      label: "Filter",
+      description: "Continue only when a condition matches",
+      icon: FilterIcon,
+   },
+   {
+      type: NodeType.IF_ELSE,
+      label: "If/Else",
+      description: "Route a run to True or False based on a condition",
+      icon: GitBranchIcon,
+   },
+   {
+      type: NodeType.LOOP,
+      label: "Loop / For Each",
+      description: "Run a group of steps for every item in an array",
+      icon: RepeatIcon,
+   },
+   {
+      type: NodeType.GOOGLE_SHEETS,
+      label: "Google Sheets",
+      description: "Append a row to a spreadsheet",
+      icon: "/logos/google-sheets.svg",
+   },
+   ...([NodeType.GEMINI, NodeType.OPENAI, NodeType.ANTHROPIC, NodeType.SARVAM, NodeType.GROQ] as const).map((type) => ({
       type,
       ...aiTextNodes[type],
    })),

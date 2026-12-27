@@ -5,7 +5,9 @@ import { memo, useState } from "react";
 import { BaseExecutionNode } from "../base-execution-node";
 import { useNodeStatus } from "../workflow-node-status";
 import { webhookMessageNodes, type WebhookMessageType } from "./config";
-import { WebhookMessageDialog } from "./dialog";
+import dynamic from "next/dynamic";
+
+const WebhookMessageDialog = dynamic(() => import("./dialog").then((module) => module.WebhookMessageDialog));
 import type { WebhookMessageValues } from "./schema";
 
 export const WebhookMessageNode = memo(function WebhookMessageNode(

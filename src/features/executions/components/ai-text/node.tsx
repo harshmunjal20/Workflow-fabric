@@ -5,7 +5,10 @@ import { memo, useState } from "react";
 import { BaseExecutionNode } from "../base-execution-node";
 import { useNodeStatus } from "../workflow-node-status";
 import { aiTextNodes, type AiTextNodeType } from "./config";
-import { AiTextDialog, type AiTextFormValues } from "./dialog";
+import dynamic from "next/dynamic";
+import type { AiTextFormValues } from "./dialog";
+
+const AiTextDialog = dynamic(() => import("./dialog").then((module) => module.AiTextDialog));
 
 export const AiTextNode = memo(function AiTextNode(
   props: NodeProps<Node<Partial<AiTextFormValues>, AiTextNodeType>>,

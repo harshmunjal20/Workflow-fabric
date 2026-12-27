@@ -13,6 +13,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation"
+import { toast } from "sonner";
 import {
    Sidebar,
    SidebarContent,
@@ -51,10 +52,22 @@ const menuItems = [
    }
 ]; // array of objects, each object will be defintion of a route
 
-export const AppSidebar = () => {
+export const AppSidebar = ({ billingEnabled }: { billingEnabled: boolean }) => {
    const router = useRouter();
    const pathname = usePathname();
-   const { hasActiveSubscription , isLoading } = useHasActiveSubscription();
+   const { hasActiveSubscription , isLoading } = useHasActiveSubscription(billingEnabled);
+
+   async function openBilling(action: "checkout" | "portal") {
+      try {
+         const result = action === "checkout"
+            ? await authClient.checkout({ slug: "pro" })
+            : await authClient.customer.portal();
+         if (!result?.error) return;
+      } catch {
+         // Show the same message for connection errors and billing API errors.
+      }
+      toast.error(action === "checkout" ? "Couldn’t open checkout." : "Couldn’t open the billing portal.");
+   }
 
    return (// collapsible is a type of icon
       <Sidebar collapsible = "icon"> 
@@ -99,14 +112,12 @@ export const AppSidebar = () => {
 
          <SidebarFooter>
             <SidebarMenu>
-               {!hasActiveSubscription && !isLoading && (
+               {billingEnabled && !hasActiveSubscription && !isLoading && (
                   <SidebarMenuItem>
                      <SidebarMenuButton
                         tooltip = "Upgrade to Pro"
                         className = "gap-x-4 h-10 px-4"
-                        onClick = {() => authClient.checkout({
-                           slug : "pro",
-                        })}
+                        onClick={() => void openBilling("checkout")}
                      >
                         <StarIcon className="h-4 w-4"/>
                         <span>Upgrade to Pro</span>
@@ -114,16 +125,16 @@ export const AppSidebar = () => {
                   </SidebarMenuItem>
                )}
 
-               <SidebarMenuItem>
+               {billingEnabled && <SidebarMenuItem>
                   <SidebarMenuButton
                      tooltip = "Billing Portal"
                      className = "gap-x-4 h-10 px-4"
-                     onClick = {() => authClient.customer.portal()}
+                     onClick={() => void openBilling("portal")}
                   >
                      <CreditCardIcon className="h-4 w-4"/>
                      <span>Billing Portal</span>
                   </SidebarMenuButton>
-               </SidebarMenuItem>
+               </SidebarMenuItem>}
 
                <SidebarMenuItem>
                   <SidebarMenuButton

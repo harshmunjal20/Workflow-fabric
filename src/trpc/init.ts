@@ -1,20 +1,19 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import { cache } from 'react';
-import {auth} from '@/lib/auth';
-import { headers } from 'next/headers';
-import { polarClient } from "@/lib/polar";
+import { getRequestSession } from '@/lib/auth-utils';
+import { billingEnabled, polarClient } from "@/lib/polar";
 import superjson from 'superjson';
 
 export const createTRPCContext = cache(async () => {
-  // @see: https://trpc.io/docs/server/context 
-  return { userId: 'user_123' }; // like a auth token
+  let session: ReturnType<typeof getRequestSession> | undefined;
+  return { getSession: () => (session ??= getRequestSession()) };
 }); // why cache ? because the context is created once per request, caching it can improve performance by avoiding unnecessary re-computation of the context for each request.
 
 // Avoid exporting the entire t-object
 // since it's not very descriptive.
 // For instance, the use of a t variable
 // is common in i18n libraries.
-const t = initTRPC.create({
+const t = initTRPC.context<Awaited<ReturnType<typeof createTRPCContext>>>().create({
    // * @see https://trpc.io/docs/server/data-transformers
 
   transformer: superjson,
@@ -27,9 +26,7 @@ export const baseProcedure = t.procedure;
 
 export const protectedProcedure = baseProcedure.use(async({ctx , next }) => {
 
-  const session = await auth.api.getSession({
-    headers : await headers()
-  })
+  const session = await ctx.getSession();
 
   if (!session) {
     throw new TRPCError({
@@ -51,8 +48,17 @@ export const protectedProcedure = baseProcedure.use(async({ctx , next }) => {
 
 export const premiumProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
+    if (!billingEnabled) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Billing is not configured for this app." });
+    }
+
     const customer = await polarClient.customers.getStateExternal({
       externalId : ctx.auth.user.id,
+    }).catch(() => {
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: "We couldn’t verify your subscription. Please try again later.",
+      });
     });
 
     if (!customer.activeSubscriptions || customer.activeSubscriptions.length === 0) {

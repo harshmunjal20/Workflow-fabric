@@ -2,10 +2,9 @@ import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import prisma from "@/lib/db";
 import { sortWorkflowNodes } from "./utils";
-import { getExecutor } from "@/features/executions/lib/executor-registry";
-import type { WorkflowContext } from "@/features/executions/types";
+import { runWorkflowGraph } from "./run-workflow-graph";
 import { workflowStatusChannel } from "./channels/workflow-status";
-import { ExecutionStatus } from "@/generated/prisma/enums";
+import { ExecutionStatus, NodeType } from "@/generated/prisma/enums";
 import { completeExecution, failExecution, startExecution } from "@/features/executions/server/history";
 
 export const executeWorkflow = inngest.createFunction(
@@ -30,43 +29,40 @@ export const executeWorkflow = inngest.createFunction(
     const execution = await step.run("execution-started", () => startExecution(workflowId, eventId));
     if (execution.status !== ExecutionStatus.RUNNING) return { workflowId };
 
-    const { nodes, userId } = await step.run("prepare-workflow-with-owner", async () => {
+    const { nodes, userId, connections } = await step.run("prepare-workflow-with-owner", async () => {
       const workflow = await prisma.workflow.findUniqueOrThrow({
         where: { id: workflowId },
         include: { nodes: true, connections: true },
       });
-      return { nodes: sortWorkflowNodes(workflow.nodes, workflow.connections), userId: workflow.userId };
+      return {
+        nodes: sortWorkflowNodes(workflow.nodes, workflow.connections),
+        userId: workflow.userId,
+        connections: workflow.connections.map(({ fromNodeId, toNodeId, fromOutput }) => ({ fromNodeId, toNodeId, fromOutput })),
+      };
     });
 
+    const { triggerNodeId } = event.data;
+    if (triggerNodeId && !nodes.some((node) => node.id === triggerNodeId && node.type === NodeType.SCHEDULE_TRIGGER)) {
+      throw new NonRetriableError("The workflow no longer has the scheduled trigger that queued this run.");
+    }
+
     const statusChannel = workflowStatusChannel(workflowId);
-    const publishStatus = (nodeId: string, status: "loading" | "success" | "error") =>
-      step.run(`status-${nodeId}-${status}`, async () => {
+    const { context, stopReason } = await runWorkflowGraph({
+      nodes,
+      connections: connections ?? [],
+      userId,
+      initialData: event.data.initialData ?? {},
+      step,
+      async publishStatus(nodeId, status) {
         try {
           await publish(statusChannel.status({ nodeId, status }));
         } catch (error) {
           logger.warn("Could not publish workflow node status", { nodeId, status, error });
         }
-      });
+      },
+    });
 
-    let context: WorkflowContext = event.data.initialData ?? {};
-    for (const node of nodes) {
-      await publishStatus(node.id, "loading");
-      try {
-        context = await getExecutor(node.type)({
-          data: node.data as Record<string, unknown>,
-          nodeId: node.id,
-          userId,
-          context,
-          step,
-        });
-      } catch (error) {
-        await publishStatus(node.id, "error");
-        throw error;
-      }
-      await publishStatus(node.id, "success");
-    }
-
-    await step.run("execution-succeeded", () => completeExecution(workflowId, eventId, context));
+    await step.run("execution-succeeded", () => completeExecution(workflowId, eventId, context, stopReason));
     return { workflowId, result: context };
   },
 );

@@ -1,8 +1,10 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
+import { createGroq } from "@ai-sdk/groq";
 import { generateText } from "ai";
 import { NonRetriableError } from "inngest";
+import { createSarvam } from "sarvam-ai-sdk";
 import { resolveCredential } from "@/features/credentials/server/resolve";
 import { renderWorkflowTemplate } from "../../lib/workflow-templates";
 import type { NodeExecutor } from "../../types";
@@ -13,6 +15,8 @@ const providers = {
   GEMINI: (apiKey: string) => createGoogleGenerativeAI({ apiKey })(aiTextNodes.GEMINI.model),
   OPENAI: (apiKey: string) => createOpenAI({ apiKey })(aiTextNodes.OPENAI.model),
   ANTHROPIC: (apiKey: string) => createAnthropic({ apiKey })(aiTextNodes.ANTHROPIC.model),
+  SARVAM: (apiKey: string) => createSarvam({ apiKey })(aiTextNodes.SARVAM.model),
+  GROQ: (apiKey: string) => createGroq({ apiKey })(aiTextNodes.GROQ.model),
 };
 
 export const createAiTextExecutor = (type: AiTextNodeType): NodeExecutor =>
@@ -47,6 +51,7 @@ export const createAiTextExecutor = (type: AiTextNodeType): NodeExecutor =>
       system: system || "You are a helpful assistant.",
       prompt,
       maxRetries: 0,
+      maxOutputTokens: type === "SARVAM" || type === "GROQ" ? 2048 : undefined,
     });
     return { ...context, [variableName]: { text } };
   });

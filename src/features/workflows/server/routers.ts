@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { planLoopBodies } from "@/features/executions/lib/loop-graph";
 import { generateSlug } from "random-word-slugs";
 import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/init";
 import z from "zod"; // zod is a library for validating data
@@ -89,12 +90,30 @@ export const workflowsRouter = createTRPCRouter({
       }))  // min 1 character
       .mutation(async ({ ctx , input }) => {
          const { id, nodes, edges} = input;
+         const branchIds = new Set(nodes.filter(({ type }) => type === NodeType.IF_ELSE).map(({ id }) => id));
+         if (edges.some(({ source, sourceHandle }) => branchIds.has(source) &&
+            sourceHandle !== "true" && sourceHandle !== "false")) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Connect If/Else nodes using their True or False output." });
+         }
 
          const workflow = await prisma.workflow.findUniqueOrThrow({
             where : {
                id , userId : ctx.auth.user.id
             }
          })
+
+         try {
+            planLoopBodies(nodes, edges.map(({ source, target, sourceHandle }) => ({
+               fromNodeId: source,
+               toNodeId: target,
+               fromOutput: sourceHandle,
+            })));
+         } catch (error) {
+            throw new TRPCError({
+               code: "BAD_REQUEST",
+               message: error instanceof Error ? error.message : "Invalid loop connections.",
+            });
+         }
 
          // Trasaction to ensure consistency
          return await prisma.$transaction(async (tx) => {
