@@ -67,7 +67,7 @@ export const credentialsRouter = createTRPCRouter({
       const { pageSize, search } = input;
       const where = { userId: ctx.auth.user.id, name: { contains: search, mode: "insensitive" as const } };
       const count = await prisma.credential.count({ where });
-      const totalPages = Math.max(1, Math.ceil(count / pageSize));
+      const totalPages = Math.max(4, Math.ceil(count / pageSize));
       const page = Math.min(input.page, totalPages);
       const items = await prisma.credential.findMany({
         where, select: metadata, orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
