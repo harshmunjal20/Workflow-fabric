@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { googleSheetsSchema } from "@/features/executions/components/google-sheets/schema";
 import { planLoopBodies } from "@/features/executions/lib/loop-graph";
 import { generateSlug } from "random-word-slugs";
 import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/init";
@@ -13,14 +14,51 @@ import type {Edge} from "@xyflow/react";
 // ctx provides things like database connection and logged in users
 export const workflowsRouter = createTRPCRouter({
    execute: protectedProcedure
-      .input(z.object({ id: z.string() }))
+      .input(z.object({
+         id: z.string(),
+         formTest: z.object({
+            triggerId: z.string().min(1),
+            responses: z.string().max(16000).transform((text, ctx) => {
+               try {
+                  return z.record(z.unknown()).parse(JSON.parse(text));
+               } catch {
+                  ctx.addIssue({ code: "custom", message: "Enter form answers as a JSON object." });
+                  return z.NEVER;
+               }
+            }),
+         }).optional(),
+      }))
       .mutation(async ({ input, ctx }) => {
          const workflow = await prisma.workflow.findUniqueOrThrow({
             where: { id: input.id, userId: ctx.auth.user.id },
          });
 
+         let initialData;
+         if (input.formTest) {
+            const nodes = await prisma.node.findMany({
+               where: { workflowId: workflow.id, type: { in: [NodeType.GOOGLE_FORM_TRIGGER, NodeType.GOOGLE_SHEETS] } },
+               select: { id: true, type: true, data: true },
+            });
+            const { triggerId, responses } = input.formTest;
+            if (!nodes.some(node => node.id === triggerId && node.type === NodeType.GOOGLE_FORM_TRIGGER)) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Save your Google Form trigger before testing." });
+            }
+            if (nodes.some(node => node.type === NodeType.GOOGLE_SHEETS && !googleSheetsSchema.safeParse(node.data).success)) {
+               throw new TRPCError({ code: "BAD_REQUEST", message: "Configure Google Sheets and save the workflow before testing." });
+            }
+            const submission = {
+               formId: "test-" + triggerId,
+               formTitle: "Test submission",
+               responseId: crypto.randomUUID(),
+               timestamp: new Date().toISOString(),
+               respondentEmail: "test@example.com",
+               responses,
+            };
+            initialData = { googleForm: { ...submission, raw: submission } };
+         }
+
          try {
-            await sendWorkflowExecution({ workflowId: workflow.id });
+            await sendWorkflowExecution({ workflowId: workflow.id, initialData });
          } catch (cause) {
             throw new TRPCError({
                code: "SERVICE_UNAVAILABLE",
