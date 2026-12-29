@@ -5,6 +5,7 @@ import { inngest } from "@/inngest/client";
 import { PAGINATION } from "@/config/constants";
 import prisma from "@/lib/db";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { cancelExpiredExecutions, isExpiredExecution } from "./history";
 
 const workflow = { select: { id: true, name: true } } as const;
 
@@ -36,10 +37,16 @@ export const executionsRouter = createTRPCRouter({
     }),
   getOne: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
-    .query(({ ctx, input }) => prisma.execution.findUniqueOrThrow({
-      where: { id: input.id, workflow: { userId: ctx.auth.user.id } },
-      include: { workflow },
-    })),
+    .query(async ({ ctx, input }) => {
+      const load = () => prisma.execution.findUniqueOrThrow({
+        where: { id: input.id, workflow: { userId: ctx.auth.user.id } },
+        include: { workflow },
+      });
+      const run = await load();
+      if (!isExpiredExecution(run)) return run;
+      await cancelExpiredExecutions(ctx.auth.user.id);
+      return load();
+    }),
   getMany: protectedProcedure
     .input(z.object({
       page: z.number().int().positive().default(PAGINATION.DEFAULT_PAGE),
@@ -51,13 +58,16 @@ export const executionsRouter = createTRPCRouter({
       const count = await prisma.execution.count({ where });
       const totalPages = Math.max(1, Math.ceil(count / input.pageSize));
       const page = Math.min(input.page, totalPages);
-      const items = await prisma.execution.findMany({
+      const load = () => prisma.execution.findMany({
         where,
         orderBy: [{ startedAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * input.pageSize,
         take: input.pageSize,
         select: { id: true, status: true, startedAt: true, completedAt: true, workflow },
       });
-      return { items, page, totalPages };
+      const items = await load();
+      if (!items.some(isExpiredExecution)) return { items, page, totalPages };
+      await cancelExpiredExecutions(ctx.auth.user.id);
+      return { items: await load(), page, totalPages };
     }),
 });

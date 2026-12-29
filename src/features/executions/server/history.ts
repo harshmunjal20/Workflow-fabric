@@ -3,6 +3,43 @@ import { ExecutionStatus } from "@/generated/prisma/enums";
 import prisma from "@/lib/db";
 import type { WorkflowContext } from "../types";
 import { geminiErrors } from "../components/ai-text/gemini-errors";
+import { inngest } from "@/inngest/client";
+
+const maximumRuntimeMs = 24 * 60 * 60 * 1000;
+
+export function isExpiredExecution(run: { status: ExecutionStatus; startedAt: Date }) {
+  return run.status === ExecutionStatus.RUNNING && Date.now() - run.startedAt.getTime() >= maximumRuntimeMs;
+}
+
+export async function cancelExpiredExecutions(userId?: string) {
+  const now = new Date();
+  const expired = await prisma.execution.updateManyAndReturn({
+    where: {
+      status: ExecutionStatus.RUNNING,
+      startedAt: { lte: new Date(now.getTime() - maximumRuntimeMs) },
+      ...(userId !== undefined ? { workflow: { userId } } : {}),
+    },
+    data: {
+      status: ExecutionStatus.CANCELLED,
+      completedAt: now,
+      stopReason: "Automatically cancelled after reaching the 24-hour runtime limit.",
+    },
+    select: { inngestEventId: true },
+  });
+  if (!expired.length) return;
+  console.info("Automatically cancelled expired executions", expired.length);
+  for (let offset = 0; offset < expired.length; offset += 5) {
+    try {
+      await inngest.send(expired.slice(offset, offset + 5).map(({ inngestEventId }) => ({
+        name: "workflows/cancel",
+        data: { eventId: inngestEventId },
+      })));
+    } catch {
+      // The execution status guard also stops later invocations.
+      console.warn("Could not notify Inngest of expired executions");
+    }
+  }
+}
 
 export function startExecution(workflowId: string, inngestEventId: string) {
   return prisma.execution.upsert({

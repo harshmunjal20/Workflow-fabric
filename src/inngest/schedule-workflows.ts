@@ -4,6 +4,7 @@ import { NodeType } from "@/generated/prisma/enums";
 import prisma from "@/lib/db";
 import { inngest } from "./client";
 import { workflowExecutionEvent } from "./send-workflow-execution";
+import { cancelExpiredExecutions } from "@/features/executions/server/history";
 
 export const scheduleWorkflows = inngest.createFunction(
   { id: "schedule-workflows" },
@@ -14,6 +15,7 @@ export const scheduleWorkflows = inngest.createFunction(
     }
     const scheduledAt = new Date(event.ts);
     const due = await step.run("find-due-workflows", async () => {
+      await cancelExpiredExecutions();
       const nodes = await prisma.node.findMany({
         where: { type: NodeType.SCHEDULE_TRIGGER },
         select: { id: true, workflowId: true, data: true },

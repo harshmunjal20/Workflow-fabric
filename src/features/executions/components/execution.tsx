@@ -59,7 +59,9 @@ export function ExecutionView({ executionId }: { executionId: string }) {
             </div>
           </dl>
           {execution.stopReason && <section className="space-y-2">
-            <h2 className="font-medium">Stopped by Filter</h2>
+            <h2 className="font-medium">
+              {execution.status === ExecutionStatus.CANCELLED ? "Cancellation reason" : "Stopped by Filter"}
+            </h2>
             <p className="break-words text-sm">{execution.stopReason}</p>
           </section>}
           {execution.error && <section className="space-y-2">
