@@ -10,6 +10,7 @@ import { completeExecution, failExecution, startExecution } from "@/features/exe
 export const executeWorkflow = inngest.createFunction(
   {
     id: "execute-workflow",
+    cancelOn: [{ event: "workflows/cancel", if: "async.data.eventId == event.id" }],
     onFailure: async ({ event, step }) => {
       const { event: original, error } = event.data;
       const workflowId = original.data.workflowId;
@@ -28,6 +29,14 @@ export const executeWorkflow = inngest.createFunction(
 
     const execution = await step.run("execution-started", () => startExecution(workflowId, eventId));
     if (execution.status !== ExecutionStatus.RUNNING) return { workflowId };
+
+    // The start step is memoized. Recheck on each invocation, including retries
+    // and runs started before the cancellation event was registered.
+    const current = await prisma.execution.findUnique({
+      where: { inngestEventId: eventId, workflowId },
+      select: { status: true },
+    });
+    if (current?.status !== ExecutionStatus.RUNNING) return { workflowId };
 
     const { nodes, userId, connections } = await step.run("prepare-workflow-with-owner", async () => {
       const workflow = await prisma.workflow.findUniqueOrThrow({

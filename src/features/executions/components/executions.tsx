@@ -10,6 +10,8 @@ import {
 import { PAGINATION } from "@/config/constants";
 import { useTRPC } from "@/trpc/client";
 import { executionDuration, ExecutionStatusLabel } from "./execution-status";
+import { CancelExecution } from "./cancel-execution";
+import { ExecutionStatus } from "@/generated/prisma/enums";
 
 const params = {
   page: parseAsInteger.withDefault(PAGINATION.DEFAULT_PAGE),
@@ -39,14 +41,21 @@ export function Executions() {
           getKey={({ id }) => id}
           emptyView={<EmptyView message="No executions yet. Run a workflow to see it here." />}
           renderItem={(item) => (
-            <EntityItem
-              href={`/executions/${item.id}`}
-              title={item.workflow.name}
-              subtitle={<>Started {formatDistanceToNow(item.startedAt, { addSuffix: true })}
-                {item.completedAt && <> · Took {executionDuration(item.startedAt, item.completedAt)}</>}
-              </>}
-              actions={<ExecutionStatusLabel status={item.status} />}
-            />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <EntityItem
+                  href={`/executions/${item.id}`}
+                  title={item.workflow.name}
+                  subtitle={<>Started {formatDistanceToNow(item.startedAt, { addSuffix: true })}
+                    {item.completedAt && <> · Took {executionDuration(item.startedAt, item.completedAt)}</>}
+                  </>}
+                  actions={<ExecutionStatusLabel status={item.status} />}
+                />
+              </div>
+              {item.status === ExecutionStatus.RUNNING && (
+                <CancelExecution id={item.id} name={item.workflow.name} />
+              )}
+            </div>
           )}
         />
       )}

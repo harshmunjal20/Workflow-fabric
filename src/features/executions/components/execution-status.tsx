@@ -1,7 +1,8 @@
-import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
+import { BanIcon, CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
 import { ExecutionStatus } from "@/generated/prisma/enums";
 
 const view = {
+  [ExecutionStatus.CANCELLED]: { label: "Cancelled", icon: BanIcon, className: "text-muted-foreground" },
   [ExecutionStatus.RUNNING]: { label: "Running", icon: Loader2Icon, className: "animate-spin text-blue-600" },
   [ExecutionStatus.SUCCESS]: { label: "Succeeded", icon: CheckCircle2Icon, className: "text-green-600" },
   [ExecutionStatus.FAILED]: { label: "Failed", icon: XCircleIcon, className: "text-destructive" },

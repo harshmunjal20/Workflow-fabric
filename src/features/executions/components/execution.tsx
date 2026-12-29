@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ExecutionStatus } from "@/generated/prisma/enums";
 import { useTRPC } from "@/trpc/client";
 import { executionDuration, ExecutionStatusLabel } from "./execution-status";
+import { CancelExecution } from "./cancel-execution";
 
 export function ExecutionView({ executionId }: { executionId: string }) {
   const trpc = useTRPC();
@@ -21,7 +22,12 @@ export function ExecutionView({ executionId }: { executionId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-4 md:px-10 md:py-6">
-      <Button variant="outline" asChild><Link href="/executions">Back to executions</Link></Button>
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="outline" asChild><Link href="/executions">Back to executions</Link></Button>
+        {execution.status === ExecutionStatus.RUNNING && (
+          <CancelExecution id={execution.id} name={execution.workflow.name} />
+        )}
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>{execution.workflow.name}</CardTitle>
