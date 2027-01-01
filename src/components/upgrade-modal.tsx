@@ -27,7 +27,7 @@ export const UpgradeModal = ({ open, onOpenChange } : UpgradeModalProps) => {
                <AlertDialogTitle>Upgrade to Pro</AlertDialogTitle>
 
                <AlertDialogDescription>
-                  You need an active subscription to perform this action. Upgrade to pro to unlock all features.
+                  Your 30-day trial has ended. Upgrade to Pro to add new credentials. Creating workflows stays free.
                </AlertDialogDescription>
             </AlertDialogHeader>
 

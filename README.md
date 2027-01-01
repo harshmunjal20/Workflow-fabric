@@ -111,7 +111,8 @@ In Google Sheets, enter the spreadsheet URL or ID, the table range, and a JSON a
 - **Sign-in and ownership.** Better Auth provides email/password accounts. Workflow, credential, and execution pages are scoped to the signed-in owner.
 - **GitHub and Google sign-in.** Set `BETTER_AUTH_URL` to the browser-facing origin. For GitHub, set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` and register `<BETTER_AUTH_URL>/api/auth/callback/github`. For Google, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and register `<BETTER_AUTH_URL>/api/auth/callback/google`.
 - **Saved credentials.** Set `CREDENTIAL_ENCRYPTION_KEY` to a stable 64-character hexadecimal value before using the **Credentials** page. Use the random-value command above to generate it. Keep it consistent across app instances and restarts so existing credentials remain readable. Select the saved credential in the matching node’s settings. Run `npm run test:credentials` to check encryption compatibility.
-- **Billing.** Configure `POLAR_ACCESS_TOKEN` and `POLAR_SUCCESS_URL` to enable the Polar sandbox integration for checkout, subscription checks on workflow creation, and the customer portal.
+- **Free access.** Signed-in users can create and run workflows for free. The credential creation trial starts at signup or January 1, 2027 at 08:40 UTC, whichever is later. Existing credentials remain usable.
+- **Billing.** Configure `POLAR_ACCESS_TOKEN` and `POLAR_SUCCESS_URL` to enable the Polar sandbox integration for checkout, subscription checks when adding credentials after the 30-day trial, and the customer portal.
 
 Use `.env.docker` for Compose and `.env` when running Next.js directly. Restart the app after changing server settings. The built-in manual, schedule, and logic nodes require no third-party API keys.
 

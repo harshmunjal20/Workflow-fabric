@@ -29,14 +29,6 @@ export const useCreateWorkflow = () => {
             case "UNAUTHORIZED":
                toast.error("Please sign in to create a workflow.");
                break;
-            case "FORBIDDEN":
-               break; // The create button opens the upgrade dialog.
-            case "SERVICE_UNAVAILABLE":
-               toast.error("We couldn’t verify your subscription. Please try again later.");
-               break;
-            case "PRECONDITION_FAILED":
-               toast.error("Creating workflows requires billing to be configured on this app.");
-               break;
             default:
                toast.error("Couldn’t create the workflow. Please try again.");
          }

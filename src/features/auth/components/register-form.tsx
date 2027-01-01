@@ -92,7 +92,7 @@ export function RegisterForm({ providers, socialFailed }: {
                </CardTitle>
 
                <CardDescription>
-                  Create your account to get started
+                  Create workflows for free. Add credentials free for 30 days.
                </CardDescription>
             </CardHeader>
 

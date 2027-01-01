@@ -2,7 +2,7 @@ import prisma from "@/lib/db";
 import { googleSheetsSchema } from "@/features/executions/components/google-sheets/schema";
 import { planLoopBodies } from "@/features/executions/lib/loop-graph";
 import { generateSlug } from "random-word-slugs";
-import { createTRPCRouter , premiumProcedure, protectedProcedure } from "@/trpc/init";
+import { createTRPCRouter , protectedProcedure } from "@/trpc/init";
 import z from "zod"; // zod is a library for validating data
 import { PAGINATION } from "@/config/constants";
 import { NodeType } from "@/generated/prisma/enums";
@@ -95,7 +95,7 @@ export const workflowsRouter = createTRPCRouter({
 
          return workflow;
       }),
-   create : premiumProcedure.mutation(({ ctx }) => {
+   create : protectedProcedure.mutation(({ ctx }) => {
       return prisma.workflow.create({
          data : {
             name : generateSlug(3), // 3 is the number of words

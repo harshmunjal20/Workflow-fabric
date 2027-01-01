@@ -1,7 +1,6 @@
 "use client";
 import { EntityHeader, EntityContainer, EntitySearch, EntityPagination, LoadingView , ErrorView, EmptyView, EntityList, EntityItem} from "@/components/entity-components";
 import { useSuspenseWorkflows, useCreateWorkflow, useRemoveWorkflow } from "../hooks/use-workflows"
-import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import { useRouter } from "next/navigation";
 import { useWorkflowsParams } from "../hooks/use-workflows-params";
 import { useEntitySearch } from "@/hooks/use-entity-search";
@@ -45,22 +44,17 @@ export const WorkflowsHeader = ({
 } : {disabled? : boolean}) => {
    const router = useRouter();
    const createWorkflow = useCreateWorkflow();
-   const { modal, handleError } = useUpgradeModal();
 
    const handleCreate  = () => {
       createWorkflow.mutate(undefined, { // No input data is passed to the mutation
          onSuccess : (data) => {
             router.push(`/workflows/${data.id}`)
          },
-         onError : (error) => { // A callback that runs if mutation fails, it receives the error
-            handleError(error);
-         }
       })
    };
 
    return (
       <>
-         {modal}
          <EntityHeader
             title = "Workflows"
             description = "Create and manage your workflows"
@@ -111,14 +105,10 @@ export const WorkflowsError = () => {
 
 export const WorkflowsEmpty = () => {
    const createWorkflow = useCreateWorkflow();
-   const { handleError, modal } = useUpgradeModal();
    const router = useRouter();
    
    const handleCreate = () => {
       createWorkflow.mutate(undefined, {
-         onError : (error) => {
-            handleError(error)
-         },
          onSuccess : (data) => { // here data is that workflow we just created
             router.push(`/workflows/${data.id}`)
          }
@@ -127,7 +117,6 @@ export const WorkflowsEmpty = () => {
 
    return (
       <>
-         {modal}
          <EmptyView 
             message = "No workflows yet. Get started by creating your workflow"
             onNew = {handleCreate}

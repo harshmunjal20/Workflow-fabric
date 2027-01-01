@@ -1,3 +1,4 @@
+import { trialEndsAt } from "@/lib/trial";
 import { initTRPC, TRPCError } from '@trpc/server';
 import { cache } from 'react';
 import { getRequestSession } from '@/lib/auth-utils';
@@ -48,6 +49,8 @@ export const protectedProcedure = baseProcedure.use(async({ctx , next }) => {
 
 export const premiumProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
+    if (Date.now() < trialEndsAt(ctx.auth.user.createdAt)) return next();
+
     if (!billingEnabled) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Billing is not configured for this app." });
     }
@@ -68,6 +71,6 @@ export const premiumProcedure = protectedProcedure.use(
       })
     }
 
-    return next({ctx : {...ctx , customer }});
+    return next();
   }
 );
