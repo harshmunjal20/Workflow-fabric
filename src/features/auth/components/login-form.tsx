@@ -87,11 +87,11 @@ export function LoginForm({ providers, socialFailed }: {
          <Card>
             <CardHeader className='text-center '>
                <CardTitle>
-                  Welcome Back
+                  Get Started
                </CardTitle>
 
                <CardDescription>
-                  Login to continue
+                  Create workflows for free. Add credentials free for 30 days.
                </CardDescription>
             </CardHeader>
 
